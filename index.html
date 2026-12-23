@@ -664,7 +664,7 @@ details.b-acc>.b-acc-body{padding:14px 16px;border-top:1px solid var(--input-bor
   .top-portal-bar{gap:8px!important;margin-bottom:10px!important}
   .role-btns-group{display:grid!important;grid-template-columns:1fr 1fr 1fr!important;gap:6px!important;width:100%!important}
   .role-pill-btn{padding:7px 6px!important;font-size:0.78rem!important;text-align:center!important;justify-content:center!important}
-  #sheet-sync-indicator{display:none!important}
+  #sheet-sync-indicator{display:flex!important;width:100%!important;justify-content:center!important;align-items:center!important;padding:9px 14px!important;font-size:0.9rem!important;border-radius:14px!important;margin-top:4px!important;box-sizing:border-box!important}
   .hero-wrap{border-radius:16px!important;margin-bottom:12px!important}
   .hero-top-ribbon,.hero-badge{font-size:0.72rem!important;padding:4px 9px!important}
   h1{font-size:1.45rem!important;margin:6px 0 4px!important}
@@ -686,8 +686,8 @@ details.b-acc>.b-acc-body{padding:14px 16px;border-top:1px solid var(--input-bor
 [data-view-mode="mobile"] .flowers,
 [data-view-mode="mobile"] .audio-panel,
 [data-view-mode="mobile"] .settings-fab,
-[data-view-mode="mobile"] #ai-guide,
-[data-view-mode="mobile"] #sheet-sync-indicator{display:none!important}
+[data-view-mode="mobile"] #ai-guide{display:none!important}
+[data-view-mode="mobile"] #sheet-sync-indicator{display:flex!important;width:100%!important;justify-content:center!important;align-items:center!important;padding:9px 14px!important;font-size:0.9rem!important;border-radius:14px!important;margin-top:4px!important}
 [data-view-mode="mobile"] .role-btns-group{display:grid!important;grid-template-columns:1fr 1fr 1fr!important;gap:6px!important;width:100%!important}
 [data-view-mode="mobile"] .role-pill-btn{padding:7px 6px!important;font-size:0.78rem!important;text-align:center!important}
 
@@ -1055,6 +1055,87 @@ h1{color:#102542!important;background:none!important;-webkit-text-fill-color:#10
 .inactive-alert-box{background:rgba(214,48,49,0.08);border:2px solid rgba(214,48,49,0.4);border-radius:16px;padding:14px 16px;margin-bottom:14px}
 .teacher-activity-notice{background:linear-gradient(135deg,rgba(243,156,18,0.12),rgba(15,124,140,0.08));border:1.5px solid rgba(243,156,18,0.4);border-radius:14px;padding:10px 14px;margin-bottom:14px;font-family:'BMitra',Tahoma;font-size:1rem;color:var(--text-color);line-height:1.6}
 .layout-shuffle-box{background:rgba(108,92,231,0.07);border:1.5px solid rgba(108,92,231,0.28);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+
+
+/* === V64: PROMINENT MOBILE & DESKTOP CLOUD SYNC BAR + STARTUP HIGHLIGHT === */
+#sheet-sync-indicator{
+  display:inline-flex!important;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  padding:8px 16px!important;
+  border-radius:999px!important;
+  font-family:'BTitr','BMitra',Tahoma,sans-serif!important;
+  font-size:0.9rem!important;
+  font-weight:700!important;
+  line-height:1.45!important;
+  border:2px solid #cbd5e1!important;
+  background:#f8fafc!important;
+  color:#334155!important;
+  box-shadow:0 4px 14px rgba(15,23,42,0.08)!important;
+  transition:all 0.3s ease!important;
+  cursor:pointer;
+}
+#sheet-sync-indicator.sync-is-connecting{
+  background:linear-gradient(135deg,#eff6ff,#dbeafe)!important;
+  border-color:#3b82f6!important;
+  color:#1d4ed8!important;
+}
+#sheet-sync-indicator.connected{
+  background:linear-gradient(135deg,#dcfce7,#bbf7d0)!important;
+  border-color:#16a34a!important;
+  color:#14532d!important;
+  box-shadow:0 4px 16px rgba(22,163,74,0.22)!important;
+}
+#sheet-sync-indicator.sync-is-error{
+  background:linear-gradient(135deg,#fee2e2,#fecaca)!important;
+  border-color:#dc2626!important;
+  color:#991b1b!important;
+  box-shadow:0 4px 16px rgba(220,38,38,0.26)!important;
+}
+[data-theme="dark"] #sheet-sync-indicator.connected{
+  background:linear-gradient(135deg,#064e3b,#065f46)!important;
+  border-color:#34d399!important;
+  color:#ecfdf5!important;
+}
+[data-theme="dark"] #sheet-sync-indicator.sync-is-error{
+  background:linear-gradient(135deg,#7f1d1d,#991b1b)!important;
+  border-color:#f87171!important;
+  color:#fef2f2!important;
+}
+@keyframes v64SyncGlowOk{
+  0%{transform:scale(1);box-shadow:0 0 0 0 rgba(22,163,74,0.75),0 6px 20px rgba(22,163,74,0.35)}
+  35%{transform:scale(1.045);box-shadow:0 0 0 12px rgba(22,163,74,0),0 8px 26px rgba(22,163,74,0.45)}
+  70%{transform:scale(1.02);box-shadow:0 0 0 6px rgba(22,163,74,0.35),0 6px 22px rgba(22,163,74,0.3)}
+  100%{transform:scale(1);box-shadow:0 4px 16px rgba(22,163,74,0.22)}
+}
+@keyframes v64SyncGlowErr{
+  0%{transform:scale(1);box-shadow:0 0 0 0 rgba(220,38,38,0.8),0 6px 22px rgba(220,38,38,0.4)}
+  35%{transform:scale(1.045);box-shadow:0 0 0 12px rgba(220,38,38,0),0 8px 28px rgba(220,38,38,0.5)}
+  70%{transform:scale(1.02);box-shadow:0 0 0 6px rgba(220,38,38,0.35),0 6px 22px rgba(220,38,38,0.35)}
+  100%{transform:scale(1);box-shadow:0 4px 16px rgba(220,38,38,0.26)}
+}
+#sheet-sync-indicator.v64-highlight-ok{
+  animation:v64SyncGlowOk 1.25s ease-in-out 3!important;
+}
+#sheet-sync-indicator.v64-highlight-err{
+  animation:v64SyncGlowErr 1.2s ease-in-out 4!important;
+}
+#v64-gh-fallback-bar{
+  position:sticky;top:0;z-index:1000001;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding:10px 14px;
+  background:linear-gradient(135deg,#0f7c8c,#0984e3);
+  color:#ffffff;
+  border-bottom:3px solid #38bdf8;
+  box-shadow:0 6px 22px rgba(9,132,227,0.35);
+  font-family:'BMitra',Tahoma,sans-serif;font-size:1rem;line-height:1.55;direction:rtl;
+}
+#v64-gh-fallback-bar .v64-gh-btn{
+  border:none;border-radius:10px;padding:6px 13px;font-family:'BTitr',Tahoma;font-size:0.84rem;
+  cursor:pointer;white-space:nowrap;transition:transform 0.15s;
+}
+#v64-gh-fallback-bar .v64-gh-btn:hover{transform:scale(1.04)}
 
 </style>
 </head>
@@ -3010,7 +3091,7 @@ async function syncToGoogleSheet(payload){
   }
 }
 
-function jsonpGasRequest(url,timeoutMs=9000){
+function jsonpGasRequest(url,timeoutMs=25000){
   return new Promise((resolve,reject)=>{
     const cbName='_gasCb_'+Date.now()+'_'+Math.floor(Math.random()*1e6);
     const sc=document.createElement('script');
@@ -3035,23 +3116,74 @@ function jsonpGasRequest(url,timeoutMs=9000){
 
 async function fetchGasJson(paramsObj){
   if(!gasUrl||!gasUrl.startsWith('https://'))throw new Error('NO_GAS_URL');
-  const qs=Object.keys(paramsObj).map(k=>encodeURIComponent(k)+'='+encodeURIComponent(paramsObj[k])).join('&');
+  const p = paramsObj || {};
+  const isAdminReq = (p.scope === 'admin' || p.action === 'verify_admin');
+  const timeoutMs = isAdminReq ? 35000 : 25000;
+  const qs=Object.keys(p).map(k=>encodeURIComponent(k)+'='+encodeURIComponent(p[k])).join('&');
   const fullUrl=gasUrl+(gasUrl.includes('?')?'&':'?')+qs+'&_t='+Date.now();
-  try{
+
+  // Fast parallel-race helper: starts CORS fetch immediately; if no answer in 5.5s (e.g. cold-start or strict mobile CORS),
+  // launches JSONP in parallel so whichever finishes first wins — while both get the full 25s/35s timeout!
+  const fetchPromise = (async () => {
     const ctrl = (typeof AbortController === 'function') ? new AbortController() : null;
-    const timer = ctrl ? setTimeout(() => { try{ ctrl.abort(); }catch(e){} }, 12000) : null;
+    const timer = ctrl ? setTimeout(() => { try{ ctrl.abort(); }catch(e){} }, timeoutMs) : null;
     try{
       const opts = {method:'GET',mode:'cors',credentials:'omit',redirect:'follow',cache:'no-store'};
       if(ctrl) opts.signal = ctrl.signal;
       const res=await fetch(fullUrl,opts);
       if(!res.ok)throw new Error('HTTP '+res.status);
-      return await res.json();
+      const data = await res.json();
+      if(!data || typeof data !== 'object') throw new Error('BAD_JSON');
+      return data;
     }finally{
       if(timer) clearTimeout(timer);
     }
-  }catch(fetchErr){
-    return await jsonpGasRequest(fullUrl,12000);
-  }
+  })();
+
+  let settled = false;
+  let raceTimer = null;
+  return await new Promise((resolve, reject) => {
+    let fetchFailed = false;
+    let jsonpStarted = false;
+    let jsonpFailed = false;
+    let lastErr = null;
+
+    const finishOk = (val) => {
+      if(settled) return;
+      settled = true;
+      if(raceTimer) clearTimeout(raceTimer);
+      resolve(val);
+    };
+    const maybeReject = () => {
+      if(settled) return;
+      if(fetchFailed && jsonpFailed){
+        settled = true;
+        if(raceTimer) clearTimeout(raceTimer);
+        reject(lastErr || new Error('FETCH_AND_JSONP_FAILED'));
+      }
+    };
+    const startJsonp = () => {
+      if(settled || jsonpStarted) return;
+      jsonpStarted = true;
+      jsonpGasRequest(fullUrl, timeoutMs).then(finishOk).catch(err => {
+        jsonpFailed = true;
+        lastErr = err;
+        maybeReject();
+      });
+    };
+
+    fetchPromise.then(finishOk).catch(err => {
+      fetchFailed = true;
+      lastErr = err;
+      if(!jsonpStarted) startJsonp();
+      else maybeReject();
+    });
+
+    // After 5.5s without CORS answer, race JSONP in parallel for faster home-page & admin sync
+    raceTimer = setTimeout(() => {
+      if(!settled && !jsonpStarted) startJsonp();
+    }, isAdminReq ? 7000 : 5500);
+  });
 }
 
 const CLIENT_ID=(function(){
@@ -3061,7 +3193,7 @@ const CLIENT_ID=(function(){
     return id;
   }catch(e){return 'c_'+Date.now()+'_'+Math.random().toString(36).slice(2,8);}
 })();
-let verifiedAdminPin='';
+let verifiedAdminPin=(function(){try{return sessionStorage.getItem('sci5_admin_pin_sess')||'';}catch(e){return '';}})();
 let lastOnlineCount=1,lastPlayingCount=0,lastMaxOnline=100;
 let queueCountdownTimer=null,queueSecondsLeft=8;
 
@@ -3169,10 +3301,20 @@ async function pullCloudData(silent=true, force=false){
   }
   if(!force&&silent&&Date.now()<cloudWriteLockUntil)return false;
   isPullingCloud=true;
+  const reqParams = getCurrentScopeParams();
+  if(!silent || reqParams.scope === 'admin'){
+    if(window.__cloudSyncState !== 'connected') updateSheetBadge('syncing');
+  }
   try{
-    const data=await fetchGasJson(getCurrentScopeParams());
+    const data=await fetchGasJson(reqParams);
     if(!data||!data.ok){
       updateSheetBadge('error');
+      return false;
+    }
+    // Race-condition guard: if a stale 'public' pull finished right after Super-Admin logged in,
+    // discard the stale scope and immediately trigger a fresh 'admin' pull!
+    if(staffSession && staffSession.role === 'admin' && verifiedAdminPin && reqParams.scope !== 'admin'){
+      pendingForcedPull = true;
       return false;
     }
     window.__lastCloudSyncTs = Date.now();
@@ -3381,7 +3523,11 @@ async function pullCloudData(silent=true, force=false){
           }
         }
       }
-      if(document.getElementById('tpanel-teachers')?.style.display==='block')renderAdminTeachersList();
+      if(document.getElementById('tpanel-teachers')?.style.display==='block'){
+        renderAdminTeachersList();
+        if(typeof renderAdminStudentsTable==='function')renderAdminStudentsTable();
+        if(typeof renderAdminBlockedList==='function')renderAdminBlockedList();
+      }
       if(document.getElementById('tpanel-students')?.style.display==='block'&&typeof renderTeacherMyStudents==='function')renderTeacherMyStudents();
       if(document.getElementById('tpanel-subs')?.style.display==='block')renderTeacherSubmissions();
       if(document.getElementById('tpanel-builder')?.style.display==='block'&&document.getElementById('builder-view-list')?.style.display!=='none')renderBuilderExamsGrid();
@@ -5843,6 +5989,7 @@ async function verifyAdminLogin(){
     const data=await fetchGasJson({action:'verify_admin',pin:pin});
     if(data&&data.adminAuth===true){
       verifiedAdminPin=pin;
+      try{sessionStorage.setItem('sci5_admin_pin_sess',pin);}catch(e){}
       closeModalById('admin-login-modal');
       staffSession={role:'admin',teacherObj:teachersDB[0]};
       openStaffPanel();
@@ -5877,7 +6024,6 @@ function updateTeacherLocReminderBanner(){
 
 function openStaffPanel(){
   subsNavTeacherId=null;subsNavExamId=null;
-  pullCloudData(true, true);
   showPage('page-teacher');
   const isAdmin=staffSession.role==='admin';
   const tObj=staffSession.teacherObj;
@@ -5898,6 +6044,8 @@ function openStaffPanel(){
   const gsTab=document.getElementById('ttab-sheet');if(gsTab)gsTab.style.display=isAdmin?'inline-block':'none';
   updateTeacherLocReminderBanner();
   switchTeacherTab(isAdmin?'teachers':'subs');
+  // Single clean forced sync (for non-admin tabs that don't pull inside switchTeacherTab)
+  if(!isAdmin) pullCloudData(true, true);
 }
 
 function goHomeKeepingSession(){
@@ -5909,6 +6057,7 @@ function goHomeKeepingSession(){
 function exitStaffPanel(){
   staffSession=null;
   verifiedAdminPin='';
+  try{sessionStorage.removeItem('sci5_admin_pin_sess');}catch(e){}
   clearTeacherSessionPersistent();
   currentUser=null;
   safeSet(STORAGE_KEYS.session,null);
@@ -8924,8 +9073,9 @@ window.addEventListener('DOMContentLoaded',()=>{
   setInterval(updateLiveClocks,1000);
   updateSheetBadge();
   populateTeacherDropdowns();
-  pullCloudData(true);
+  pullCloudData(true, true);
   setInterval(()=>{
+    if(document.hidden) return;
     const activeTag=document.activeElement?document.activeElement.tagName:'';
     const isTyping=(activeTag==='INPUT'||activeTag==='TEXTAREA'||activeTag==='SELECT');
     const inExam=document.getElementById('page-qs')?.classList.contains('active');
@@ -8935,7 +9085,7 @@ window.addEventListener('DOMContentLoaded',()=>{
     }else if(!isTyping&&!modalOpen){
       pullCloudData(true);
     }
-  },5000);
+  },12000);
   if(currentUser)goToDashboard();
   setTimeout(()=>{
     showAIBubble("سلام! معلمت رو انتخاب کن، ثبت‌نام کن و وارد دنیای شاد آزمون‌ها شو! 🌈🚀","🤖",6000);
@@ -13923,7 +14073,8 @@ function applyAiPreviewQuestions(){
         window.v62ShowInternetError('اتصال اینترنت دستگاه شما قطع است.');
         throw new Error('OFFLINE');
       }
-      const maxAttempts = 3;
+      const reqAct = paramsObj && paramsObj.action ? String(paramsObj.action) : '';
+      const maxAttempts = (reqAct === 'get_all' || !reqAct) ? 2 : 3;
       let lastErr = null;
       for(let attempt = 1; attempt <= maxAttempts; attempt++){
         try{
@@ -13936,7 +14087,7 @@ function applyAiPreviewQuestions(){
         }catch(err){
           lastErr = err;
           if(attempt < maxAttempts){
-            await delayMs(attempt === 1 ? 650 : 1400);
+            await delayMs(attempt === 1 ? 400 : 1100);
           }
         }
       }
@@ -14373,7 +14524,7 @@ function applyAiPreviewQuestions(){
     // Tier 1: Native GAS bridge
     if(hasGasNativeBridge()){
       try{
-        const r = await callGasBridge('apiBridgeGet', paramsObj || {}, 22000);
+        const r = await callGasBridge('apiBridgeGet', paramsObj || {}, (paramsObj && paramsObj.scope === 'admin') ? 35000 : 28000);
         if(r && typeof r === 'object'){
           hideLastResortBanner();
           return r;
@@ -14393,7 +14544,7 @@ function applyAiPreviewQuestions(){
           const p = paramsObj || {};
           const qs = Object.keys(p).map(k => encodeURIComponent(k) + '=' + encodeURIComponent(p[k])).join('&');
           const url = gasUrl + (gasUrl.includes('?') ? '&' : '?') + qs + '&_r=' + Date.now();
-          const jr = await jsonpGasRequest(url, 15000);
+          const jr = await jsonpGasRequest(url, (p.scope === 'admin' || p.action === 'verify_admin') ? 35000 : 25000);
           if(jr && typeof jr === 'object'){
             hideLastResortBanner();
             return jr;
@@ -14455,7 +14606,7 @@ function applyAiPreviewQuestions(){
       if(b64.length <= 5800 && typeof jsonpGasRequest === 'function'){
         const base = gasUrl.split('?')[0];
         const tunnelUrl = `${base}?action=post_tunnel&payloadB64=${encodeURIComponent(b64)}&_t=${Date.now()}`;
-        const tRes = await jsonpGasRequest(tunnelUrl, 16000);
+        const tRes = await jsonpGasRequest(tunnelUrl, 25000);
         if(tRes && tRes.ok === true && (tRes.tunnelHandled === true || (!Array.isArray(tRes.teachers) && !Array.isArray(tRes.students)))){
           const b = document.getElementById('v62-net-banner');
           if(b && !b.classList.contains('is-ok')) b.style.display = 'none';
@@ -14597,6 +14748,219 @@ function applyAiPreviewQuestions(){
       </div>
     `;
     document.body.prepend(bar);
+  }
+})();
+
+
+
+// ============================================================================
+// === V64_GITHUB_AUTO_FALLBACK_AND_SYNC_HIGHLIGHT ===
+// 1) Automatic GitHub Pages Fallback (https://rokhafrooz1960-debug.github.io/azmoonsaz/)
+//    when server fails to open/connect from local file, iframe, or restricted host
+// 2) Prominent Mobile + Desktop Cloud Connection Bar with Startup Highlight Pulse
+// ============================================================================
+(function(){
+  const GITHUB_PORTAL_URL = 'https://rokhafrooz1960-debug.github.io/azmoonsaz/';
+  const GH_REDIRECT_GUARD_KEY = 'v64_gh_auto_redirected_ts';
+  let _v64StartupHighlighted = false;
+  let _v64RedirectTimer = null;
+  let _v64RedirectCanceled = false;
+
+  function isAlreadyOnGithubPortal(){
+    try{
+      const href = String(window.location.href || '').toLowerCase();
+      return href.indexOf('rokhafrooz1960-debug.github.io/azmoonsaz') >= 0;
+    }catch(e){ return false; }
+  }
+
+  window.buildGithubPortalUrl = function(){
+    try{
+      const out = new URL(GITHUB_PORTAL_URL);
+      const searchP = new URLSearchParams(window.location.search || '');
+      const gasP = (window.__GAS_DIRECT_PARAMS__ && typeof window.__GAS_DIRECT_PARAMS__ === 'object') ? window.__GAS_DIRECT_PARAMS__ : {};
+      const exId = String(searchP.get('exam') || gasP.exam || '').trim();
+      const tId = String(searchP.get('t') || gasP.t || '').trim();
+      if(exId) out.searchParams.set('exam', exId);
+      if(tId) out.searchParams.set('t', tId);
+      return out.toString();
+    }catch(e){
+      return GITHUB_PORTAL_URL;
+    }
+  };
+
+  // Override external browser opener to ALWAYS target the official GitHub Pages portal!
+  window.openPortalInExternalBrowser = function(){
+    const targetUrl = window.buildGithubPortalUrl();
+    let opened = false;
+    try{
+      const w = window.open(targetUrl, '_blank', 'noopener,noreferrer');
+      if(w) opened = true;
+    }catch(e){}
+    if(!opened){
+      try{
+        window.top.location.href = targetUrl;
+        return;
+      }catch(e){}
+      try{
+        window.location.href = targetUrl;
+        return;
+      }catch(e){}
+    }
+  };
+
+  window.triggerGithubAutoFallback = function(reasonText){
+    if(_v64RedirectCanceled) return;
+    if(typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    if(isAlreadyOnGithubPortal()) return;
+
+    // Prevent redirect loops (at most once per 45 seconds per tab session)
+    try{
+      const lastTs = Number(sessionStorage.getItem(GH_REDIRECT_GUARD_KEY) || 0);
+      if(lastTs && (Date.now() - lastTs) < 45000) return;
+    }catch(e){}
+
+    if(document.getElementById('v64-gh-fallback-bar')) return;
+
+    const targetUrl = window.buildGithubPortalUrl();
+    let secLeft = 3;
+    const bar = document.createElement('div');
+    bar.id = 'v64-gh-fallback-bar';
+    bar.innerHTML = `
+      <span style="flex:1;min-width:210px">
+        🌐 <b>${reasonText || 'اتصال مستقیم به سرور در این صفحه برقرار نشد.'}</b>
+        انتقال خودکار به نسخه آنلاین گیت‌هاب تا <b id="v64-gh-sec">${typeof pNum==='function'?pNum(secLeft):secLeft}</b> ثانیه دیگر...
+      </span>
+      <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap">
+        <button type="button" class="v64-gh-btn" style="background:#ffffff;color:#0f7c8c" id="v64-gh-go-now">🚀 ورود فوری به گیت‌هاب</button>
+        <button type="button" class="v64-gh-btn" style="background:rgba(255,255,255,0.18);color:#ffffff" id="v64-gh-cancel">انصراف</button>
+      </div>
+    `;
+    document.body.prepend(bar);
+
+    function doRedirectNow(){
+      if(_v64RedirectTimer){ clearInterval(_v64RedirectTimer); _v64RedirectTimer = null; }
+      try{ sessionStorage.setItem(GH_REDIRECT_GUARD_KEY, String(Date.now())); }catch(e){}
+      try{
+        if(window.top && window.top !== window.self){
+          window.top.location.href = targetUrl;
+          return;
+        }
+      }catch(e){}
+      try{
+        window.location.href = targetUrl;
+      }catch(e){
+        window.openPortalInExternalBrowser();
+      }
+    }
+
+    document.getElementById('v64-gh-go-now')?.addEventListener('click', doRedirectNow);
+    document.getElementById('v64-gh-cancel')?.addEventListener('click', () => {
+      _v64RedirectCanceled = true;
+      if(_v64RedirectTimer){ clearInterval(_v64RedirectTimer); _v64RedirectTimer = null; }
+      bar.remove();
+    });
+
+    _v64RedirectTimer = setInterval(() => {
+      secLeft--;
+      const sEl = document.getElementById('v64-gh-sec');
+      if(sEl) sEl.textContent = typeof pNum==='function' ? pNum(Math.max(0, secLeft)) : String(Math.max(0, secLeft));
+      if(secLeft <= 0){
+        doRedirectNow();
+      }
+    }, 1000);
+  };
+
+  function triggerSyncHighlightPulse(isOk){
+    const el = document.getElementById('sheet-sync-indicator');
+    if(!el) return;
+    el.classList.remove('v64-highlight-ok', 'v64-highlight-err');
+    void el.offsetWidth; // force reflow so animation replays cleanly
+    el.classList.add(isOk ? 'v64-highlight-ok' : 'v64-highlight-err');
+  }
+
+  // Upgrade updateSheetBadge for crystal-clear mobile + desktop status + startup highlight + GitHub fallback
+  const _origUpdateSheetBadgeV64 = window.updateSheetBadge;
+  window.updateSheetBadge = function(state, detail){
+    if(typeof _origUpdateSheetBadgeV64 === 'function'){
+      _origUpdateSheetBadgeV64(state, detail);
+    }
+    const el = document.getElementById('sheet-sync-indicator');
+    if(!el) return;
+    const st = state || window.__cloudSyncState || 'idle';
+    el.classList.remove('sync-is-connecting', 'sync-is-error');
+    el.style.background = '';
+    el.style.color = '';
+    el.style.borderColor = '';
+
+    const isOffline = (typeof navigator !== 'undefined' && navigator.onLine === false);
+    if(isOffline){
+      el.classList.remove('connected');
+      el.classList.add('sync-is-error');
+      el.innerHTML = '📡 عدم اتصال به اینترنت — لطفاً اینترنت خود را وصل کنید (کلیک برای بررسی مجدد)';
+      triggerSyncHighlightPulse(false);
+      return;
+    }
+
+    if(st === 'connected'){
+      el.classList.add('connected');
+      el.innerHTML = '✅ متصل به سرور ابری گوگل شیت (فعال)';
+      const ghBar = document.getElementById('v64-gh-fallback-bar');
+      if(ghBar){
+        if(_v64RedirectTimer){ clearInterval(_v64RedirectTimer); _v64RedirectTimer = null; }
+        ghBar.remove();
+      }
+      if(!_v64StartupHighlighted){
+        _v64StartupHighlighted = true;
+        triggerSyncHighlightPulse(true);
+      }
+    }else if(st === 'error' || st === 'iframe_blocked'){
+      el.classList.remove('connected');
+      el.classList.add('sync-is-error');
+      if(isAlreadyOnGithubPortal()){
+        el.innerHTML = '🔴 عدم اتصال به گوگل شیت — لطفاً اتصال اینترنت خود را بررسی کنید (کلیک برای تلاش مجدد)';
+      }else{
+        el.innerHTML = '🔴 عدم اتصال به سرور — در حال انتقال به نسخه آنلاین گیت‌هاب...';
+        window.triggerGithubAutoFallback('اتصال به سرور گوگل شیت از این مسیر برقرار نشد.');
+      }
+      if(!_v64StartupHighlighted){
+        _v64StartupHighlighted = true;
+      }
+      triggerSyncHighlightPulse(false);
+    }else{
+      el.classList.remove('connected');
+      el.classList.add('sync-is-connecting');
+      el.innerHTML = '⏳ در حال بررسی اتصال به سرور گوگل شیت...';
+    }
+  };
+
+  // Show immediate connecting state & highlight once startup check finishes
+  function initV64SyncIndicator(){
+    const el = document.getElementById('sheet-sync-indicator');
+    if(el && (!window.__cloudSyncState || window.__cloudSyncState === 'idle')){
+      window.updateSheetBadge('syncing');
+    }
+    // Safety watchdog: allow up to 25 seconds for slow networks / GAS cold-starts before triggering GitHub auto-fallback
+    setTimeout(() => {
+      if(window.__cloudSyncState !== 'connected'){
+        if(typeof navigator !== 'undefined' && navigator.onLine === false){
+          window.updateSheetBadge('error');
+        }else if(!isAlreadyOnGithubPortal()){
+          window.updateSheetBadge('error');
+        }
+      }
+    }, 25000);
+  }
+
+  window.addEventListener('offline', () => { window.updateSheetBadge('error'); });
+  window.addEventListener('online', () => {
+    window.updateSheetBadge('syncing');
+    if(typeof pullCloudData === 'function') pullCloudData(true, true);
+  });
+
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', initV64SyncIndicator);
+  }else{
+    initV64SyncIndicator();
   }
 })();
 
