@@ -1492,6 +1492,7 @@ h1{color:#102542!important;background:none!important;-webkit-text-fill-color:#10
         <button type="button" id="ttab-subs" class="teacher-tab active" onclick="switchTeacherTab('subs')">📋 تایید نمرات و فعال‌سازی مجدد</button>
         <button type="button" id="ttab-builder" class="teacher-tab" onclick="switchTeacherTab('builder')">🧩 آزمون‌ساز جامع (سوال / JSON)</button>
         <button type="button" id="ttab-students" class="teacher-tab" onclick="switchTeacherTab('students')">👨‍🎓 دانش‌آموزان من</button>
+        <button type="button" id="ttab-notices" class="teacher-tab" onclick="switchTeacherTab('notices')">📢 اطلاعیه‌ها و تیکت <span id="notices-tab-badge" class="exam-chip" style="display:none;background:#ef4444;color:#fff;font-size:0.74rem;padding:1px 7px;margin-right:4px">۰</span></button>
         <button type="button" id="ttab-teachers" class="teacher-tab" style="display:none" onclick="switchTeacherTab('teachers')">👑 مدیریت کاربران و تایید معلمان</button>
         <button type="button" id="ttab-sheet" class="teacher-tab" style="display:none" onclick="switchTeacherTab('sheet')">🔗 اتصال گوگل شیت</button>
       </div>
@@ -2078,6 +2079,11 @@ h1{color:#102542!important;background:none!important;-webkit-text-fill-color:#10
       </div>
 
       <!-- TAB 4: GOOGLE SHEETS SYNC -->
+      <!-- TAB NOTICES & SUPPORT TICKETS (V63) -->
+      <div id="tpanel-notices" style="display:none">
+        <div id="notices-tickets-workspace"></div>
+      </div>
+
       <div id="tpanel-sheet" style="display:none">
         <div id="admin-version-status-card" style="background:linear-gradient(135deg,rgba(9,132,227,0.08),rgba(0,184,148,0.08));border:1.8px solid rgba(9,132,227,0.3);border-radius:16px;padding:14px 16px;margin-bottom:14px">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
@@ -2532,7 +2538,7 @@ const BUILTIN_SCI5_QUESTIONS=[
 // DATABASES (TEACHERS, STUDENTS, EXAMS, SUBMISSIONS, GRANTS)
 // ============================================================
 const DEFAULT_TEACHERS=[
-  {id:'t-owner',name:'محمد صادق رخ‌افروز',phone:'09150000000',password:'1234',school:'دبستان شهید عصاری شهرستان طبس',grade:'پنجم ابتدایی',status:'approved',createdAt:'پیش‌فرض'}
+  {id:'t-owner',name:'محمدصادق رخ‌افروز',phone:'09150000000',password:'1234',school:'دبستان شهید انصاری',province:'خراسان جنوبی',city:'طبس',grade:'پنجم ابتدایی',status:'approved',createdAt:'مدیر کل سامانه'}
 ];
 const DEFAULT_EXAMS=[
   {
@@ -6103,7 +6109,7 @@ function exitStaffPanel(){
 
 function switchTeacherTab(tab){
   if((tab==='sheet'||tab==='teachers')&&(!staffSession||staffSession.role!=='admin'))tab='subs';
-  ['subs','builder','students','teachers','sheet'].forEach(t=>{
+  ['subs','builder','students','notices','teachers','sheet'].forEach(t=>{
     const btn=document.getElementById(`ttab-${t}`),pnl=document.getElementById(`tpanel-${t}`);
     if(btn)btn.classList.toggle('active',t===tab);
     if(pnl)pnl.style.display=t===tab?'block':'none';
@@ -6111,6 +6117,7 @@ function switchTeacherTab(tab){
   if(tab==='subs')renderTeacherSubmissions();
   if(tab==='builder'){ showBuilderListView(); pullCloudData(true, true); }
   if(tab==='students')renderTeacherMyStudents();
+  if(tab==='notices' && typeof renderNoticesAndTicketsPanel==='function') renderNoticesAndTicketsPanel();
   if(tab==='teachers'){ renderAdminTeachersList(); pullCloudData(true, true); }
 }
 
@@ -14964,6 +14971,796 @@ function applyAiPreviewQuestions(){
   }
 })();
 
+</script>
+
+
+<style>
+/* === V63: NOTICES, SUPPORT TICKETS & FLOATING SUPPORT BUTTON === */
+.v63-support-fab{
+  position:fixed;left:16px;bottom:16px;z-index:99990;
+  display:inline-flex;align-items:center;gap:7px;
+  padding:10px 16px;border-radius:999px;border:none;cursor:pointer;
+  background:linear-gradient(135deg,#0f7c8c,#0984e3);color:#fff;
+  font-family:'BTitr',Tahoma;font-size:0.88rem;
+  box-shadow:0 8px 24px rgba(9,132,227,0.34);transition:transform .18s ease,box-shadow .18s ease;
+}
+.v63-support-fab:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(9,132,227,0.42)}
+.v63-notice-card{
+  border-radius:16px;padding:14px 16px;margin-bottom:10px;
+  background:linear-gradient(135deg,#f0f9ff,#ffffff);
+  border:1.5px solid rgba(14,165,233,0.32);box-shadow:0 4px 14px rgba(15,23,42,0.05);
+}
+.v63-ticket-card{
+  border-radius:16px;padding:14px 16px;margin-bottom:10px;
+  background:#fff;border:1.5px solid #e2e8f0;box-shadow:0 4px 12px rgba(15,23,42,0.04);
+}
+.v63-ticket-card.is-open{border-color:#f59e0b;background:linear-gradient(180deg,#fffbeb,#ffffff)}
+.v63-ticket-card.is-answered{border-color:#10b981;background:linear-gradient(180deg,#ecfdf5,#ffffff)}
+.v63-admin-autoload-bar{
+  display:none;align-items:center;justify-content:center;gap:8px;
+  padding:8px 14px;margin:0 0 12px;border-radius:12px;
+  background:linear-gradient(135deg,rgba(14,165,233,0.12),rgba(16,185,129,0.12));
+  border:1px solid rgba(14,165,233,0.32);color:#0f7c8c;
+  font-family:'BTitr',Tahoma;font-size:0.88rem;
+}
+.v63-teacher-notice-banner{
+  margin:0 0 12px;padding:12px 15px;border-radius:14px;
+  background:linear-gradient(135deg,#eff6ff,#e0f2fe);
+  border:1.5px solid #38bdf8;color:#0c4a6e;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+}
+@media print{ .v63-support-fab{display:none!important} }
+</style>
+
+<!-- V63: FLOATING SITE SUPPORT TICKET BUTTON -->
+<button type="button" id="v63-support-fab" class="v63-support-fab" onclick="openSiteSupportTicketModal()" title="ارسال پیام یا گزارش مشکل به پشتیبان سایت">
+  🎫 پشتیبان سایت
+</button>
+
+<!-- V63: SITE SUPPORT TICKET MODAL -->
+<div id="site-support-ticket-modal" class="modal-overlay" style="z-index:1000030" onclick="if(event.target===this)closeModalById('site-support-ticket-modal')">
+  <button type="button" class="close-modal-btn" onclick="closeModalById('site-support-ticket-modal')">✖</button>
+  <div class="gallery-card" style="max-width:520px;text-align:right;padding:22px 20px" onclick="event.stopPropagation()">
+    <h3 style="margin:0 0 6px;color:#0f7c8c;font-family:'BTitr',Tahoma;font-size:1.18rem">🎫 پشتیبان سایت — ارسال تیکت و گزارش مشکل</h3>
+    <p style="margin:0 0 12px;font-family:'BMitra',Tahoma;font-size:1.04rem;color:#475569;line-height:1.65">
+      اگر در ورود، ثبت‌نام، آزمون یا هر بخش دیگر مشکلی دارید، همین‌جا بنویسید تا فوراً در پنل <b>مدیر کل و پشتیبان سایت</b> ثبت و بررسی شود.
+    </p>
+    <div class="form-grid" style="margin-bottom:10px">
+      <div class="field-group">
+        <label class="field-label" for="v63-tk-name">نام و نام خانوادگی *</label>
+        <input type="text" id="v63-tk-name" placeholder="مثلاً: علی رضایی">
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="v63-tk-phone">شماره تماس (برای پیگیری)</label>
+        <input type="tel" id="v63-tk-phone" placeholder="مثلاً: 09151234567" style="direction:ltr;text-align:left">
+      </div>
+      <div class="field-group full-width-input">
+        <label class="field-label" for="v63-tk-subject">موضوع تیکت *</label>
+        <input type="text" id="v63-tk-subject" placeholder="مثلاً: مشکل ورود دانش‌آموز یا سوال درباره آزمون">
+      </div>
+      <div class="field-group full-width-input">
+        <label class="field-label" for="v63-tk-msg">شرح کامل مشکل یا پیام شما *</label>
+        <textarea id="v63-tk-msg" rows="4" placeholder="توضیح دهید دقیقاً چه اتفاقی افتاده است..."></textarea>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+      <button type="button" id="v63-tk-submit-btn" class="btn btn-green" style="flex:1;min-width:180px" onclick="submitSiteSupportTicket()">🚀 ارسال فوری به پشتیبان</button>
+      <button type="button" class="btn btn-sm btn-red" onclick="closeModalById('site-support-ticket-modal')">انصراف</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================================
+// === V63: OWNER PROFILE PROTECTION + EXACT 15 STUDENTS + AUTO-LOAD ADMIN + NOTICES & TICKETS ===
+// ============================================================================
+(function(){
+  const OWNER_CANONICAL = {
+    id: 't-owner',
+    name: 'محمدصادق رخ‌افروز',
+    school: 'دبستان شهید انصاری',
+    province: 'خراسان جنوبی',
+    city: 'طبس',
+    grade: 'پنجم ابتدایی',
+    status: 'approved'
+  };
+
+  const OWNER_15_NAMES = [
+    'حسین شریفی',
+    'علی باقری',
+    'محمد متین زمانی',
+    'محمدامین طالبی',
+    'هادی صفری',
+    'مسلم اکبری',
+    'متین کریمان',
+    'امیرعباس سرابی',
+    'علیرضا قاسمی مقدم',
+    'ابوالفضل شایسته',
+    'علی رضایی',
+    'مسعود عبادی‌فر',
+    'ابوالفضل رفیعی',
+    'حسین ابراهیمی',
+    'امیرعباس یوسف‌زاده'
+  ];
+
+  function normCompactFaV63(s){
+    return String(s || '')
+      .replace(/ي/g,'ی').replace(/ى/g,'ی').replace(/ك/g,'ک')
+      .replace(/ة/g,'ه').replace(/ۀ/g,'ه').replace(/آ/g,'ا').replace(/أ/g,'ا').replace(/إ/g,'ا')
+      .replace(/[\u200c\u200f\u0640\u064b-\u065f\s\-_.()،,]+/g,'')
+      .trim().toLowerCase();
+  }
+
+  const OWNER_15_COMPACT = OWNER_15_NAMES.map(normCompactFaV63);
+
+  window.isStudentInOwner15V63 = function(name){
+    const n = normCompactFaV63(name);
+    if(!n || n.length < 6) return false;
+    return OWNER_15_COMPACT.some(t => n === t || n.includes(t) || t.includes(n));
+  };
+
+  function isOwnerNameV63(name){
+    const n = normCompactFaV63(name);
+    return n.includes('رخافروز') || n.includes('رخفروز');
+  }
+
+  // 1) Sanitize teachersDB so t-owner is ALWAYS Mohammad Sadegh Rokhafrooz (never hijacked by خانم لاچینی!)
+  window.sanitizeOwnerInTeachersDB = function(){
+    if(!Array.isArray(teachersDB)) teachersDB = [];
+    let ownerIdx = teachersDB.findIndex(t => t && t.id === 't-owner');
+    if(ownerIdx >= 0){
+      const cur = teachersDB[ownerIdx];
+      if(!isOwnerNameV63(cur.name)){
+        // Move hijacker (e.g. خانم لاچینی) to her own independent record!
+        const isLachini = normCompactFaV63(cur.name).includes('لاچینی');
+        const sepId = isLachini ? 't-lachini' : ('t-sep-' + normCompactFaV63(cur.name).slice(0, 12));
+        if(!teachersDB.some(t => t && t.id === sepId)){
+          teachersDB.push(Object.assign({}, cur, { id: sepId, status: 'approved' }));
+        }
+        teachersDB[ownerIdx] = Object.assign({}, OWNER_CANONICAL, { phone: '09150000000', password: '1234', createdAt: 'مدیر کل سامانه' });
+      }else{
+        teachersDB[ownerIdx] = Object.assign({}, cur, OWNER_CANONICAL);
+      }
+    }else{
+      teachersDB.unshift(Object.assign({}, OWNER_CANONICAL, { phone: '09150000000', password: '1234', createdAt: 'مدیر کل سامانه' }));
+    }
+    if(staffSession && staffSession.role === 'admin'){
+      staffSession.teacherObj = teachersDB.find(t => t && t.id === 't-owner') || Object.assign({}, OWNER_CANONICAL);
+    }
+  };
+
+  window.sanitizeOwnerInTeachersDB();
+
+  // 2) Override doesStudentBelongToTeacher so t-owner ONLY contains the exact 15 students (+ any student explicitly addedByOwner)
+  const _origDoesBelongV63 = window.doesStudentBelongToTeacher;
+  window.doesStudentBelongToTeacher = function(u, tid, _cachedOthers){
+    if(!u) return false;
+    const targetId = String(tid || 't-owner').trim() || 't-owner';
+    if(targetId === 't-owner'){
+      if(window.isStudentInOwner15V63(u.name)) return true;
+      if(u.addedByOwner === true && String(u.teacherId || 't-owner') === 't-owner') return true;
+      return false;
+    }
+    if(window.isStudentInOwner15V63(u.name)) return false;
+    if(typeof _origDoesBelongV63 === 'function'){
+      return _origDoesBelongV63.apply(this, arguments);
+    }
+    return String(u.teacherId || '') === targetId;
+  };
+
+  // 3) Override resolveTrueStudentTeacher so non-15 students sitting on t-owner are cleanly attributed to خانم لاچینی
+  const _origResolveStuV63 = window.resolveTrueStudentTeacher;
+  window.resolveTrueStudentTeacher = function(u){
+    if(u && window.isStudentInOwner15V63(u.name)){
+      return { id: 't-owner', name: OWNER_CANONICAL.name, school: OWNER_CANONICAL.school };
+    }
+    const res = (typeof _origResolveStuV63 === 'function') ? _origResolveStuV63(u) : { id: u && u.teacherId || 't-owner', name: u && u.teacherName || '' };
+    if(u && res && res.id === 't-owner' && !u.addedByOwner){
+      const lachini = (teachersDB || []).find(t => t && t.id !== 't-owner' && normCompactFaV63(t.name).includes('لاچینی'));
+      return {
+        id: lachini ? lachini.id : 't-lachini',
+        name: lachini ? lachini.name : 'خانم لاچینی',
+        school: lachini ? (lachini.school || '') : ''
+      };
+    }
+    return res;
+  };
+
+  // 4) Protect openSettingsModal & saveTeacherProfileFromSettings for Super Admin
+  if(typeof window.openSettingsModal === 'function'){
+    const _origOpenSetV63 = window.openSettingsModal;
+    window.openSettingsModal = function(){
+      window.sanitizeOwnerInTeachersDB();
+      return _origOpenSetV63.apply(this, arguments);
+    };
+  }
+  if(typeof window.saveTeacherProfileFromSettings === 'function'){
+    const _origSaveProfV63 = window.saveTeacherProfileFromSettings;
+    window.saveTeacherProfileFromSettings = function(){
+      window.sanitizeOwnerInTeachersDB();
+      const res = _origSaveProfV63.apply(this, arguments);
+      // If admin saved t-owner, also send with adminPin so GAS v59 accepts it securely
+      if(staffSession && staffSession.role === 'admin' && verifiedAdminPin){
+        const o = teachersDB.find(t => t && t.id === 't-owner');
+        if(o) syncToGoogleSheet({ action: 'upsert_teacher', adminPin: verifiedAdminPin, teacher: o });
+      }
+      return res;
+    };
+  }
+
+  // 5) Announcements & Support Tickets Data Store
+  const NOTICES_KEY = 'sci5_v63_notices';
+  const TICKETS_KEY = 'sci5_v63_tickets';
+  const MY_TICKETS_KEY = 'sci5_v63_my_tickets';
+  window.noticesDB = safeGet(NOTICES_KEY, []);
+  window.ticketsDB = safeGet(TICKETS_KEY, []);
+  window.myTicketsDB = safeGet(MY_TICKETS_KEY, []);
+  if(!Array.isArray(window.noticesDB)) window.noticesDB = [];
+  if(!Array.isArray(window.ticketsDB)) window.ticketsDB = [];
+  if(!Array.isArray(window.myTicketsDB)) window.myTicketsDB = [];
+  let _adminTicketFilter = 'all';
+  let _autoRepairTriggeredThisSess = false;
+
+  function escHtmlV63(s){
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function updateNoticesTabBadge(){
+    const badge = document.getElementById('notices-tab-badge');
+    if(!badge) return;
+    const isAdmin = !!(staffSession && staffSession.role === 'admin');
+    if(isAdmin){
+      const openCnt = (window.ticketsDB || []).filter(tk => tk && tk.status !== 'answered').length;
+      if(openCnt > 0){
+        badge.style.display = 'inline-block';
+        badge.textContent = (typeof pNum === 'function' ? pNum(openCnt) : openCnt) + ' جدید';
+      }else{
+        badge.style.display = 'none';
+      }
+    }else{
+      const cnt = (window.noticesDB || []).length;
+      if(cnt > 0){
+        badge.style.display = 'inline-block';
+        badge.style.background = '#0984e3';
+        badge.textContent = typeof pNum === 'function' ? pNum(cnt) : cnt;
+      }else{
+        badge.style.display = 'none';
+      }
+    }
+    renderTeacherTopNoticeBanner();
+  }
+
+  function renderTeacherTopNoticeBanner(){
+    const ws = document.getElementById('staff-workspace');
+    if(!ws) return;
+    let banner = document.getElementById('v63-teacher-top-notice');
+    const isAdmin = !!(staffSession && staffSession.role === 'admin');
+    const notices = window.noticesDB || [];
+    if(isAdmin || !notices.length){
+      if(banner) banner.style.display = 'none';
+      return;
+    }
+    const latest = notices[0];
+    const dismissedId = localStorage.getItem('v63_dismissed_notice_id') || '';
+    if(dismissedId === String(latest.id)){
+      if(banner) banner.style.display = 'none';
+      return;
+    }
+    if(!banner){
+      banner = document.createElement('div');
+      banner.id = 'v63-teacher-top-notice';
+      banner.className = 'v63-teacher-notice-banner';
+      ws.insertBefore(banner, ws.firstChild);
+    }
+    banner.style.display = 'flex';
+    banner.innerHTML = `
+      <div style="flex:1;min-width:220px">
+        <div style="font-family:'BTitr',Tahoma;font-size:0.98rem;color:#0369a1">📢 اطلاعیه شماره ${pNum(latest.number || 1)}: ${escHtmlV63(latest.title)}</div>
+        <div style="font-family:'BMitra',Tahoma;font-size:1rem;color:#0f172a;margin-top:2px;line-height:1.6">${escHtmlV63(latest.body)}</div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <button type="button" class="btn btn-sm btn-blue" onclick="switchTeacherTab('notices')">مشاهده همه اطلاعیه‌ها</button>
+        <button type="button" class="btn btn-sm" style="background:#e2e8f0;color:#334155" onclick="localStorage.setItem('v63_dismissed_notice_id','${escHtmlV63(latest.id)}');document.getElementById('v63-teacher-top-notice').style.display='none'">✖</button>
+      </div>
+    `;
+  }
+
+  window.setAdminTicketFilter = function(f){
+    _adminTicketFilter = f || 'all';
+    window.renderNoticesAndTicketsPanel();
+  };
+
+  window.publishAdminNotice = async function(){
+    if(!staffSession || staffSession.role !== 'admin') return;
+    const numEl = document.getElementById('v63-notice-num');
+    const titleEl = document.getElementById('v63-notice-title');
+    const bodyEl = document.getElementById('v63-notice-body');
+    const btn = document.getElementById('v63-notice-publish-btn');
+    const title = (titleEl ? titleEl.value : '').trim();
+    const body = (bodyEl ? bodyEl.value : '').trim();
+    const maxNum = (window.noticesDB || []).reduce((mx, x) => Math.max(mx, Number(x.number || 0)), 0);
+    const num = Math.max(1, parseInt(numEl ? numEl.value : (maxNum + 1), 10) || (maxNum + 1));
+    if(!title && !body){
+      showToast('لطفاً عنوان یا متن اطلاعیه را وارد کنید.');
+      return;
+    }
+    const newNotice = {
+      id: 'nt_' + Date.now() + '_' + Math.floor(Math.random() * 900 + 100),
+      number: num,
+      title: title || ('اطلاعیه شماره ' + num),
+      body: body,
+      createdAt: new Date().toLocaleString('fa-IR', { year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' }),
+      createdTs: Date.now()
+    };
+    if(btn){ btn.disabled = true; btn.textContent = '⏳ در حال انتشار...'; }
+    window.noticesDB.unshift(newNotice);
+    window.noticesDB.sort((a,b) => (Number(b.number||0) - Number(a.number||0)) || (Number(b.createdTs||0) - Number(a.createdTs||0)));
+    safeSet(NOTICES_KEY, window.noticesDB);
+    if(titleEl) titleEl.value = '';
+    if(bodyEl) bodyEl.value = '';
+    window.renderNoticesAndTicketsPanel();
+
+    if(gasUrl && gasUrl.startsWith('https://') && verifiedAdminPin){
+      try{
+        const res = await fetch(gasUrl, {
+          method:'POST', mode:'cors', credentials:'omit', redirect:'follow',
+          headers:{'Content-Type':'text/plain;charset=utf-8'},
+          body: JSON.stringify(Object.assign({ action:'create_notice', adminPin: verifiedAdminPin }, newNotice))
+        });
+        const j = await res.json().catch(()=>null);
+        if(j && j.ok && Array.isArray(j.notices)){
+          window.noticesDB = j.notices;
+          safeSet(NOTICES_KEY, window.noticesDB);
+        }
+      }catch(e){}
+    }
+    if(btn){ btn.disabled = false; btn.textContent = '📣 انتشار اطلاعیه برای همه معلمان'; }
+    window.renderNoticesAndTicketsPanel();
+    updateNoticesTabBadge();
+    showToast(`✅ اطلاعیه شماره ${pNum(num)} با موفقیت منتشر شد و در پنل همه معلمان نمایش داده می‌شود!`);
+  };
+
+  window.deleteAdminNotice = async function(noticeId){
+    if(!staffSession || staffSession.role !== 'admin') return;
+    if(!confirm('آیا از حذف این اطلاعیه مطمئن هستید؟')) return;
+    window.noticesDB = (window.noticesDB || []).filter(n => String(n.id) !== String(noticeId));
+    safeSet(NOTICES_KEY, window.noticesDB);
+    window.renderNoticesAndTicketsPanel();
+    updateNoticesTabBadge();
+    if(gasUrl && gasUrl.startsWith('https://') && verifiedAdminPin){
+      try{
+        await fetch(gasUrl, {
+          method:'POST', mode:'cors', credentials:'omit', redirect:'follow',
+          headers:{'Content-Type':'text/plain;charset=utf-8'},
+          body: JSON.stringify({ action:'delete_notice', adminPin: verifiedAdminPin, id: noticeId })
+        });
+      }catch(e){}
+    }
+    showToast('🗑️ اطلاعیه با موفقیت حذف شد.');
+  };
+
+  window.replyAdminTicket = async function(ticketId){
+    if(!staffSession || staffSession.role !== 'admin') return;
+    const inp = document.getElementById('v63-reply-inp-' + ticketId);
+    const replyTxt = (inp ? inp.value : '').trim();
+    if(!replyTxt){ showToast('لطفاً متن پاسخ را بنویسید.'); return; }
+    const tk = (window.ticketsDB || []).find(x => String(x.id) === String(ticketId));
+    if(tk){
+      tk.reply = replyTxt;
+      tk.status = 'answered';
+      tk.repliedAt = new Date().toLocaleString('fa-IR', { year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' });
+      safeSet(TICKETS_KEY, window.ticketsDB);
+    }
+    window.renderNoticesAndTicketsPanel();
+    updateNoticesTabBadge();
+    if(gasUrl && gasUrl.startsWith('https://') && verifiedAdminPin){
+      try{
+        const res = await fetch(gasUrl, {
+          method:'POST', mode:'cors', credentials:'omit', redirect:'follow',
+          headers:{'Content-Type':'text/plain;charset=utf-8'},
+          body: JSON.stringify({ action:'reply_ticket', adminPin: verifiedAdminPin, id: ticketId, reply: replyTxt })
+        });
+        const j = await res.json().catch(()=>null);
+        if(j && j.ok && Array.isArray(j.tickets)){
+          window.ticketsDB = j.tickets;
+          safeSet(TICKETS_KEY, window.ticketsDB);
+          window.renderNoticesAndTicketsPanel();
+        }
+      }catch(e){}
+    }
+    showToast('✅ پاسخ شما برای این تیکت ثبت و ارسال شد.');
+  };
+
+  window.deleteAdminTicket = async function(ticketId){
+    if(!staffSession || staffSession.role !== 'admin') return;
+    if(!confirm('آیا از حذف این تیکت مطمئن هستید؟')) return;
+    window.ticketsDB = (window.ticketsDB || []).filter(x => String(x.id) !== String(ticketId));
+    safeSet(TICKETS_KEY, window.ticketsDB);
+    window.renderNoticesAndTicketsPanel();
+    updateNoticesTabBadge();
+    if(gasUrl && gasUrl.startsWith('https://') && verifiedAdminPin){
+      try{
+        await fetch(gasUrl, {
+          method:'POST', mode:'cors', credentials:'omit', redirect:'follow',
+          headers:{'Content-Type':'text/plain;charset=utf-8'},
+          body: JSON.stringify({ action:'delete_ticket', adminPin: verifiedAdminPin, id: ticketId })
+        });
+      }catch(e){}
+    }
+    showToast('🗑️ تیکت حذف شد.');
+  };
+
+  window.openSiteSupportTicketModal = function(){
+    const nameEl = document.getElementById('v63-tk-name');
+    const phoneEl = document.getElementById('v63-tk-phone');
+    if(staffSession && staffSession.teacherObj){
+      if(nameEl && !nameEl.value) nameEl.value = staffSession.teacherObj.name || '';
+      if(phoneEl && !phoneEl.value) phoneEl.value = staffSession.teacherObj.phone || '';
+    }else if(currentUser){
+      if(nameEl && !nameEl.value) nameEl.value = currentUser.name || '';
+      if(phoneEl && !phoneEl.value) phoneEl.value = currentUser.phone || '';
+    }
+    const m = document.getElementById('site-support-ticket-modal');
+    if(m) m.classList.add('open');
+  };
+
+  async function sendTicketPayload(tkObj){
+    window.myTicketsDB.unshift(tkObj);
+    safeSet(MY_TICKETS_KEY, window.myTicketsDB);
+    if(staffSession && staffSession.role === 'admin'){
+      window.ticketsDB.unshift(tkObj);
+      safeSet(TICKETS_KEY, window.ticketsDB);
+    }
+    if(gasUrl && gasUrl.startsWith('https://')){
+      try{
+        const res = await fetch(gasUrl, {
+          method:'POST', mode:'cors', credentials:'omit', redirect:'follow',
+          headers:{'Content-Type':'text/plain;charset=utf-8'},
+          body: JSON.stringify(Object.assign({ action:'submit_ticket' }, tkObj))
+        });
+        const j = await res.json().catch(()=>null);
+        return !!(res.ok && j && j.ok);
+      }catch(e){}
+    }
+    return false;
+  }
+
+  window.submitSiteSupportTicket = async function(){
+    const name = (document.getElementById('v63-tk-name')?.value || '').trim();
+    const phone = normalizePhone(document.getElementById('v63-tk-phone')?.value || '');
+    const subject = (document.getElementById('v63-tk-subject')?.value || '').trim();
+    const message = (document.getElementById('v63-tk-msg')?.value || '').trim();
+    if(!name){ showToast('لطفاً نام و نام خانوادگی خود را وارد کنید.'); return; }
+    if(!message){ showToast('لطفاً شرح مشکل یا پیام خود را بنویسید.'); return; }
+    const btn = document.getElementById('v63-tk-submit-btn');
+    if(btn){ btn.disabled = true; btn.textContent = '⏳ در حال ارسال به پشتیبان...'; }
+    const role = staffSession ? (staffSession.role === 'admin' ? 'مدیر کل' : 'معلم') : (currentUser ? 'دانش‌آموز' : 'بازدیدکننده');
+    const tk = {
+      id: 'tk_' + Date.now() + '_' + Math.floor(Math.random() * 900 + 100),
+      senderName: name,
+      senderRole: role,
+      teacherId: (staffSession && staffSession.teacherObj) ? staffSession.teacherObj.id : '',
+      phone: phone,
+      subject: subject || 'گزارش مشکل سایت',
+      message: message,
+      status: 'open',
+      reply: '',
+      createdAt: new Date().toLocaleString('fa-IR', { year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' }),
+      createdTs: Date.now()
+    };
+    await sendTicketPayload(tk);
+    if(btn){ btn.disabled = false; btn.textContent = '🚀 ارسال فوری به پشتیبان'; }
+    if(document.getElementById('v63-tk-subject')) document.getElementById('v63-tk-subject').value = '';
+    if(document.getElementById('v63-tk-msg')) document.getElementById('v63-tk-msg').value = '';
+    closeModalById('site-support-ticket-modal');
+    if(document.getElementById('tpanel-notices')?.style.display === 'block') window.renderNoticesAndTicketsPanel();
+    updateNoticesTabBadge();
+    showToast('✅ تیکت شما با موفقیت برای پشتیبان سایت ارسال شد! در اسرع وقت بررسی و پاسخ داده می‌شود.');
+  };
+
+  window.submitTeacherInlineTicket = async function(){
+    const subjEl = document.getElementById('v63-t-tk-subject');
+    const msgEl = document.getElementById('v63-t-tk-msg');
+    const btn = document.getElementById('v63-t-tk-btn');
+    const subject = (subjEl ? subjEl.value : '').trim();
+    const message = (msgEl ? msgEl.value : '').trim();
+    if(!message){ showToast('لطفاً متن پیام یا مشکل خود را بنویسید.'); return; }
+    if(btn){ btn.disabled = true; btn.textContent = '⏳ در حال ارسال...'; }
+    const tObj = (staffSession && staffSession.teacherObj) || {};
+    const tk = {
+      id: 'tk_' + Date.now() + '_' + Math.floor(Math.random() * 900 + 100),
+      senderName: tObj.name || 'معلم سامانه',
+      senderRole: 'معلم',
+      teacherId: tObj.id || '',
+      phone: normalizePhone(tObj.phone || ''),
+      subject: subject || 'درخواست پشتیبانی معلم',
+      message: message,
+      status: 'open',
+      reply: '',
+      createdAt: new Date().toLocaleString('fa-IR', { year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' }),
+      createdTs: Date.now()
+    };
+    await sendTicketPayload(tk);
+    if(btn){ btn.disabled = false; btn.textContent = '🚀 ارسال تیکت به پشتیبان سایت'; }
+    if(subjEl) subjEl.value = '';
+    if(msgEl) msgEl.value = '';
+    window.renderNoticesAndTicketsPanel();
+    showToast('✅ تیکت شما با موفقیت به بخش اطلاعیه‌ها و پشتیبانی مدیر کل ارسال شد!');
+  };
+
+  window.renderNoticesAndTicketsPanel = function(){
+    const wrap = document.getElementById('notices-tickets-workspace');
+    if(!wrap) return;
+    const isAdmin = !!(staffSession && staffSession.role === 'admin');
+    const notices = window.noticesDB || [];
+    const nextNum = notices.reduce((mx, x) => Math.max(mx, Number(x.number || 0)), 0) + 1;
+
+    if(isAdmin){
+      const allTickets = window.ticketsDB || [];
+      const openCnt = allTickets.filter(t => t && t.status !== 'answered').length;
+      const ansCnt = allTickets.filter(t => t && t.status === 'answered').length;
+      const filteredTickets = _adminTicketFilter === 'open'
+        ? allTickets.filter(t => t && t.status !== 'answered')
+        : (_adminTicketFilter === 'answered' ? allTickets.filter(t => t && t.status === 'answered') : allTickets);
+
+      wrap.innerHTML = `
+        <div class="admin-section-box" style="border:2px solid rgba(9,132,227,0.28);background:linear-gradient(180deg,rgba(9,132,227,0.04),#fff);margin-bottom:18px">
+          <div class="admin-section-head" style="flex-wrap:wrap;gap:8px">
+            <div>
+              <h3 style="color:#0984e3;margin:0">📢 بخش اول: اطلاعیه‌های مدیر کل برای معلمان</h3>
+              <span style="font-family:'BMitra',Tahoma;font-size:0.98rem;color:var(--text-muted)">هر اطلاعیه‌ای که اینجا ثبت کنید به‌صورت خودکار با شماره اطلاعیه در پنل تمام معلمان نمایش داده می‌شود.</span>
+            </div>
+            <span class="exam-chip">${pNum(notices.length)} اطلاعیه فعال</span>
+          </div>
+          <div class="form-grid" style="margin:12px 0 10px">
+            <div class="field-group">
+              <label class="field-label" for="v63-notice-num">شماره اطلاعیه (خودکار از ۱ به بالا)</label>
+              <input type="number" id="v63-notice-num" min="1" value="${nextNum}">
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="v63-notice-title">عنوان اطلاعیه *</label>
+              <input type="text" id="v63-notice-title" placeholder="مثلاً: اطلاعیه شماره ${pNum(nextNum)} — راهنمای برگزاری آزمون‌های جدید">
+            </div>
+            <div class="field-group full-width-input">
+              <label class="field-label" for="v63-notice-body">متن و توضیحات اطلاعیه *</label>
+              <textarea id="v63-notice-body" rows="3" placeholder="توضیحات کامل اطلاعیه برای همکاران را اینجا بنویسید..."></textarea>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+            <button type="button" id="v63-notice-publish-btn" class="btn btn-sm btn-blue" onclick="publishAdminNotice()">📣 انتشار اطلاعیه برای همه معلمان</button>
+          </div>
+          <div>
+            ${notices.length ? notices.map(n => `
+              <div class="v63-notice-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                    <span class="exam-chip" style="background:#0984e3;color:#fff">📢 اطلاعیه شماره ${pNum(n.number || 1)}</span>
+                    <strong style="font-family:'BTitr',Tahoma;font-size:1rem;color:#0f172a">${escHtmlV63(n.title)}</strong>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <span style="font-size:0.84rem;color:#64748b">🕒 ${escHtmlV63(n.createdAt || '')}</span>
+                    <button type="button" class="btn btn-sm btn-red" style="padding:4px 10px;font-size:0.8rem" onclick="deleteAdminNotice('${escHtmlV63(n.id)}')">🗑️ حذف</button>
+                  </div>
+                </div>
+                <div style="font-family:'BMitra',Tahoma;font-size:1.05rem;color:#334155;line-height:1.7;white-space:pre-wrap">${escHtmlV63(n.body)}</div>
+              </div>
+            `).join('') : '<div class="info-alert" style="margin:0;text-align:center">هنوز هیچ اطلاعیه‌ای منتشر نشده است. از فرم بالا اولین اطلاعیه (شماره ۱) را ثبت کنید.</div>'}
+          </div>
+        </div>
+
+        <div class="admin-section-box" style="border:2px solid rgba(245,158,11,0.34);background:linear-gradient(180deg,rgba(245,158,11,0.04),#fff)">
+          <div class="admin-section-head" style="flex-wrap:wrap;gap:8px">
+            <div>
+              <h3 style="color:#b45309;margin:0">🎫 بخش دوم: تیکت‌ها و پیام‌های پشتیبانی سایت</h3>
+              <span style="font-family:'BMitra',Tahoma;font-size:0.98rem;color:var(--text-muted)">تمام مشکلات و پیام‌هایی که معلمان یا کاربران از دکمه «پشتیبان سایت» ارسال می‌کنند اینجا نمایش داده می‌شود.</span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button type="button" class="btn btn-sm ${_adminTicketFilter==='all'?'btn-blue':''}" style="${_adminTicketFilter==='all'?'':'background:#f1f5f9;color:#334155'}" onclick="setAdminTicketFilter('all')">همه (${pNum(allTickets.length)})</button>
+              <button type="button" class="btn btn-sm ${_adminTicketFilter==='open'?'btn-orange':''}" style="${_adminTicketFilter==='open'?'':'background:#f1f5f9;color:#334155'}" onclick="setAdminTicketFilter('open')">⏳ در انتظار پاسخ (${pNum(openCnt)})</button>
+              <button type="button" class="btn btn-sm ${_adminTicketFilter==='answered'?'btn-green':''}" style="${_adminTicketFilter==='answered'?'':'background:#f1f5f9;color:#334155'}" onclick="setAdminTicketFilter('answered')">✅ پاسخ داده‌شده (${pNum(ansCnt)})</button>
+            </div>
+          </div>
+          <div style="margin-top:12px">
+            ${filteredTickets.length ? filteredTickets.map(tk => {
+              const isAns = tk.status === 'answered';
+              return `
+                <div class="v63-ticket-card ${isAns ? 'is-answered' : 'is-open'}">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+                    <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
+                      <span class="exam-chip" style="background:${isAns?'#10b981':'#f59e0b'};color:#fff">${isAns?'✅ پاسخ داده‌شده':'⏳ جدید / در انتظار پاسخ'}</span>
+                      <strong style="font-family:'BTitr',Tahoma;font-size:0.98rem;color:#0f172a">${escHtmlV63(tk.subject || 'تیکت پشتیبانی')}</strong>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px">
+                      <span style="font-size:0.84rem;color:#64748b">🕒 ${escHtmlV63(tk.createdAt || '')}</span>
+                      <button type="button" class="btn btn-sm btn-red" style="padding:4px 10px;font-size:0.8rem" onclick="deleteAdminTicket('${escHtmlV63(tk.id)}')">🗑️ حذف</button>
+                    </div>
+                  </div>
+                  <div style="font-family:'BMitra',Tahoma;font-size:0.96rem;color:#475569;margin-bottom:6px">
+                    👤 فرستنده: <b>${escHtmlV63(tk.senderName)}</b> (${escHtmlV63(tk.senderRole || 'کاربر')}) ${tk.phone ? `• 📱 <span style="direction:ltr;unicode-bidi:embed">${escHtmlV63(tk.phone)}</span>` : ''}
+                  </div>
+                  <div style="font-family:'BMitra',Tahoma;font-size:1.05rem;color:#1e293b;background:rgba(255,255,255,0.75);padding:10px 12px;border-radius:10px;border:1px solid #e2e8f0;line-height:1.7;white-space:pre-wrap;margin-bottom:8px">${escHtmlV63(tk.message)}</div>
+                  ${tk.reply ? `<div style="font-family:'BMitra',Tahoma;font-size:1rem;color:#065f46;background:#d1fae5;padding:9px 12px;border-radius:10px;margin-bottom:8px">💬 <b>پاسخ شما:</b> ${escHtmlV63(tk.reply)}</div>` : ''}
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                    <input type="text" id="v63-reply-inp-${escHtmlV63(tk.id)}" value="${escHtmlV63(tk.reply || '')}" placeholder="پاسخ پشتیبان را اینجا بنویسید..." style="flex:1;min-width:200px;margin:0">
+                    <button type="button" class="btn btn-sm btn-green" onclick="replyAdminTicket('${escHtmlV63(tk.id)}')">✅ ثبت و ارسال پاسخ</button>
+                  </div>
+                </div>
+              `;
+            }).join('') : '<div class="info-alert" style="margin:0;text-align:center">هیچ تیکتی در این بخش وجود ندارد.</div>'}
+          </div>
+        </div>
+      `;
+    }else{
+      const myTks = window.myTicketsDB || [];
+      wrap.innerHTML = `
+        <div class="admin-section-box" style="border:2px solid rgba(9,132,227,0.28);background:linear-gradient(180deg,rgba(9,132,227,0.04),#fff);margin-bottom:18px">
+          <div class="admin-section-head">
+            <h3 style="color:#0984e3;margin:0">📢 اطلاعیه‌های مدیر کل سامانه</h3>
+            <span class="exam-chip">${pNum(notices.length)} اطلاعیه</span>
+          </div>
+          <div style="margin-top:10px">
+            ${notices.length ? notices.map(n => `
+              <div class="v63-notice-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                    <span class="exam-chip" style="background:#0984e3;color:#fff">📢 اطلاعیه شماره ${pNum(n.number || 1)}</span>
+                    <strong style="font-family:'BTitr',Tahoma;font-size:1rem;color:#0f172a">${escHtmlV63(n.title)}</strong>
+                  </div>
+                  <span style="font-size:0.84rem;color:#64748b">🕒 ${escHtmlV63(n.createdAt || '')}</span>
+                </div>
+                <div style="font-family:'BMitra',Tahoma;font-size:1.06rem;color:#334155;line-height:1.7;white-space:pre-wrap">${escHtmlV63(n.body)}</div>
+              </div>
+            `).join('') : '<div class="info-alert" style="margin:0;text-align:center">در حال حاضر اطلاعیه جدیدی از سوی مدیر کل ثبت نشده است.</div>'}
+          </div>
+        </div>
+
+        <div class="admin-section-box" style="border:2px solid rgba(15,124,140,0.28);background:linear-gradient(180deg,rgba(15,124,140,0.04),#fff)">
+          <div class="admin-section-head">
+            <div>
+              <h3 style="color:#0f7c8c;margin:0">🎫 ارسال تیکت به پشتیبان سایت</h3>
+              <span style="font-family:'BMitra',Tahoma;font-size:0.98rem;color:var(--text-muted)">در صورت بروز هرگونه مشکل فنی یا سوال، پیام خود را مستقیماً برای مدیر کل و پشتیبان سایت ارسال کنید.</span>
+            </div>
+          </div>
+          <div class="form-grid" style="margin:10px 0">
+            <div class="field-group full-width-input">
+              <label class="field-label" for="v63-t-tk-subject">موضوع تیکت</label>
+              <input type="text" id="v63-t-tk-subject" placeholder="مثلاً: مشکل در ثبت‌نام دانش‌آموز یا ساخت آزمون">
+            </div>
+            <div class="field-group full-width-input">
+              <label class="field-label" for="v63-t-tk-msg">شرح مشکل یا پیام شما *</label>
+              <textarea id="v63-t-tk-msg" rows="3" placeholder="توضیحات کامل را بنویسید..."></textarea>
+            </div>
+          </div>
+          <button type="button" id="v63-t-tk-btn" class="btn btn-sm btn-green" onclick="submitTeacherInlineTicket()">🚀 ارسال تیکت به پشتیبان سایت</button>
+
+          ${myTks.length ? `
+            <h4 style="margin:16px 0 8px;color:#334155;font-family:'BTitr',Tahoma">📋 تیکت‌های ارسال‌شده شما (${pNum(myTks.length)})</h4>
+            ${myTks.map(tk => `
+              <div class="v63-ticket-card ${tk.status==='answered'?'is-answered':'is-open'}">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+                  <strong>${escHtmlV63(tk.subject || 'تیکت پشتیبانی')}</strong>
+                  <span class="exam-chip" style="background:${tk.status==='answered'?'#10b981':'#f59e0b'};color:#fff">${tk.status==='answered'?'✅ پاسخ داده‌شده':'⏳ در انتظار بررسی'}</span>
+                </div>
+                <div style="font-family:'BMitra',Tahoma;font-size:1rem;color:#334155;white-space:pre-wrap">${escHtmlV63(tk.message)}</div>
+                ${tk.reply ? `<div style="margin-top:8px;padding:8px 11px;border-radius:10px;background:#d1fae5;color:#065f46;font-family:'BMitra',Tahoma;font-size:1rem">💬 <b>پاسخ پشتیبان:</b> ${escHtmlV63(tk.reply)}</div>` : ''}
+              </div>
+            `).join('')}
+          ` : ''}
+        </div>
+      `;
+    }
+  };
+
+  // 6) Hook fetchGasJson so notices, tickets & myTickets are ALWAYS synced & t-owner is ALWAYS sanitized!
+  if(typeof window.fetchGasJson === 'function'){
+    const _origFetchV63 = window.fetchGasJson;
+    window.fetchGasJson = async function(paramsObj){
+      const res = await _origFetchV63.apply(this, arguments);
+      if(res && res.ok){
+        if(Array.isArray(res.notices)){
+          window.noticesDB = res.notices;
+          safeSet(NOTICES_KEY, window.noticesDB);
+        }
+        if(Array.isArray(res.tickets)){
+          window.ticketsDB = res.tickets;
+          safeSet(TICKETS_KEY, window.ticketsDB);
+        }
+        if(Array.isArray(res.myTickets)){
+          window.myTicketsDB = res.myTickets;
+          safeSet(MY_TICKETS_KEY, window.myTicketsDB);
+        }
+        setTimeout(() => {
+          window.sanitizeOwnerInTeachersDB();
+          updateNoticesTabBadge();
+          if(document.getElementById('tpanel-notices')?.style.display === 'block'){
+            window.renderNoticesAndTicketsPanel();
+          }
+        }, 40);
+      }
+      return res;
+    };
+  }
+
+  // 7) INSTANT AUTO-LOAD FOR SUPER ADMIN PANEL (NO MANUAL «بروزرسانی ابری» NEEDED!)
+  function showAdminAutoLoadBar(show){
+    const ws = document.getElementById('staff-workspace');
+    if(!ws) return;
+    let bar = document.getElementById('v63-admin-autoload-bar');
+    if(!bar && show){
+      bar = document.createElement('div');
+      bar.id = 'v63-admin-autoload-bar';
+      bar.className = 'v63-admin-autoload-bar';
+      bar.innerHTML = '⚡ در حال بارگذاری خودکار و سریع اطلاعات ابری پنل مدیر کل...';
+      ws.insertBefore(bar, ws.firstChild);
+    }
+    if(bar) bar.style.display = show ? 'flex' : 'none';
+  }
+
+  async function triggerAdminInstantAutoLoad(){
+    if(!staffSession || staffSession.role !== 'admin') return;
+    window.sanitizeOwnerInTeachersDB();
+    showAdminAutoLoadBar(true);
+    try{
+      cloudWriteLockUntil = 0;
+      // If a public pull is currently in-flight, wait briefly then force an admin pull
+      let tries = 0;
+      while(isPullingCloud && tries < 25){
+        await new Promise(r => setTimeout(r, 120));
+        tries++;
+      }
+      await pullCloudData(false, true);
+      window.sanitizeOwnerInTeachersDB();
+
+      // Auto-trigger server-side owner/Lachini/15-students repair once if needed
+      if(!_autoRepairTriggeredThisSess && verifiedAdminPin && gasUrl && gasUrl.startsWith('https://')){
+        _autoRepairTriggeredThisSess = true;
+        const ownerObj = (teachersDB || []).find(t => t && t.id === 't-owner');
+        const badStudentsOnOwner = (usersDB || []).some(u => u && String(u.teacherId || 't-owner') === 't-owner' && !window.isStudentInOwner15V63(u.name) && !u.addedByOwner);
+        if(!ownerObj || !isOwnerNameV63(ownerObj.name) || badStudentsOnOwner){
+          try{
+            const rRep = await fetch(gasUrl, {
+              method:'POST', mode:'cors', credentials:'omit', redirect:'follow',
+              headers:{'Content-Type':'text/plain;charset=utf-8'},
+              body: JSON.stringify({ action:'repair_owner_separation', adminPin: verifiedAdminPin })
+            });
+            const jRep = await rRep.json().catch(()=>null);
+            if(jRep && jRep.ok && (jRep.repairedOwner || jRep.movedStudents > 0)){
+              await pullCloudData(true, true);
+              window.sanitizeOwnerInTeachersDB();
+              showToast(`✅ پروفایل مدیر کل و لیست ۱۵ دانش‌آموز شما به‌صورت خودکار تفکیک و اصلاح شد!`);
+            }
+          }catch(e){}
+        }
+      }
+
+      // Re-render ALL admin views immediately
+      if(typeof renderAdminTeachersList === 'function') renderAdminTeachersList();
+      if(typeof renderAdminStudentsTable === 'function') renderAdminStudentsTable();
+      if(typeof renderTeacherMyStudents === 'function') renderTeacherMyStudents();
+      if(typeof renderTeacherSubmissions === 'function') renderTeacherSubmissions();
+      if(typeof renderBuilderExamsGrid === 'function') renderBuilderExamsGrid();
+      if(typeof renderNoticesAndTicketsPanel === 'function') renderNoticesAndTicketsPanel();
+      updateNoticesTabBadge();
+    }finally{
+      showAdminAutoLoadBar(false);
+    }
+  }
+
+  if(typeof window.openStaffPanel === 'function'){
+    const _origOpenStaffV63 = window.openStaffPanel;
+    window.openStaffPanel = function(){
+      window.sanitizeOwnerInTeachersDB();
+      const r = _origOpenStaffV63.apply(this, arguments);
+      updateNoticesTabBadge();
+      if(staffSession && staffSession.role === 'admin'){
+        setTimeout(() => { triggerAdminInstantAutoLoad(); }, 30);
+      }else if(staffSession && staffSession.role === 'teacher'){
+        setTimeout(() => { renderTeacherTopNoticeBanner(); }, 100);
+      }
+      return r;
+    };
+  }
+})();
 </script>
 
 </body>
