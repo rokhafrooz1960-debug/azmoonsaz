@@ -3574,15 +3574,13 @@ async function pullCloudData(silent=true, force=false){
   }catch(e){
     const inFrame=(function(){try{return window.self!==window.top;}catch(err){return true;}})();
     const hasBridge=!!(window.google&&window.google.script&&window.google.script.run);
-    updateSheetBadge((inFrame&&!hasBridge)?'iframe_blocked':'error');
-    if(inFrame&&!hasBridge&&typeof window.forceGithubRedirectForIframe==='function'){
-      window.forceGithubRedirectForIframe('این صفحه داخل قاب (iframe) باز شده و مرورگر دسترسی به سرور گوگل را بسته است؛ انتقال فوری به نسخه آنلاین گیت‌هاب...');
+    if(typeof window.handleV67ConnectionIssue==='function'){
+      window.handleV67ConnectionIssue('sync', inFrame && !hasBridge, !silent);
       return false;
     }
+    updateSheetBadge('error');
     if(!silent){
-      showToast(inFrame&&!hasBridge
-        ?'فایل داخل قاب پیش‌نمایش باز شده و مرورگر اتصال به گوگل را مسدود کرده است؛ در حال انتقال به گیت‌هاب...'
-        :'اتصال به گوگل شیت برقرار نشد؛ افزونه مسدودکننده تبلیغات (AdBlock)، فیلترشکن یا اینترنت مرورگر را بررسی کنید.');
+      showToast('📡 اینترنت شما قطع شد؛ لطفاً اتصال اینترنت خود را بررسی کنید.');
     }
     return false;
   }finally{isPullingCloud=false;if(pendingForcedPull){pendingForcedPull=false;setTimeout(()=>pullCloudData(true,true),150);}}
@@ -4212,8 +4210,15 @@ async function handleLogin(){
           showAIBubble("شماره تلفن یا رمز عبور اشتباه است! 🔑","😟",4500);return;
         }
       }catch(e2){
+        const inFrame=(function(){try{return window.self!==window.top;}catch(err){return true;}})();
+        const hasBridge=!!(window.google&&window.google.script&&window.google.script.run);
+        if(inFrame&&!hasBridge&&typeof window.handleV67ConnectionIssue==='function'){
+          if(typeof window.openV67EntryCheckWindow==='function') window.openV67EntryCheckWindow('student_login');
+          const redirected = await window.handleV67ConnectionIssue('student_login', true, true);
+          if(redirected) return;
+        }
         if(!usersDB.find(u=>phoneMatches(u.phone,phone)&&passMatchesClient(u.password,pass))){
-          showAIBubble("⚠️ اختلال موقت اینترنت یا سرور! لطفاً ۲ ثانیه صبر کن و دوباره روی دکمه ورود بزن (رمزت اشتباه نیست). 🌐","📡",5500);
+          showAIBubble("📡 اینترنت شما قطع شد؛ لطفاً اتصال اینترنت خود را بررسی کنید و دوباره روی دکمه ورود بزنید (رمز شما اشتباه نیست).","📡",5500);
           return;
         }
       }
@@ -6010,11 +6015,14 @@ async function handleTeacherLogin(){
     restoreBtn();
     if(serverOrNetErr){
       const inFrame=(function(){try{return window.self!==window.top;}catch(err){return true;}})();
-      if(inFrame&&typeof window.forceGithubRedirectForIframe==='function'){
-        window.forceGithubRedirectForIframe('این صفحه داخل قاب (iframe) باز شده و مرورگر دسترسی به سرور گوگل را بسته است؛ انتقال فوری به نسخه آنلاین گیت‌هاب...');
-        return;
+      const hasBridge=!!(window.google&&window.google.script&&window.google.script.run);
+      if(inFrame&&!hasBridge&&typeof window.handleV67ConnectionIssue==='function'){
+        if(typeof window.openV67EntryCheckWindow==='function') window.openV67EntryCheckWindow('teacher_login');
+        const redirected = await window.handleV67ConnectionIssue('teacher_login', true, true);
+        if(redirected) return;
+      }else{
+        showToast('📡 اینترنت شما قطع شد؛ لطفاً اتصال اینترنت خود را بررسی کنید و دوباره تلاش کنید (رمز شما اشتباه نیست).');
       }
-      showToast('⚠️ خطا در ارتباط با سرور! لطفاً اتصال اینترنت خود را بررسی کنید و ۲ ثانیه دیگر دوباره تلاش کنید (رمز شما اشتباه نیست).');
     }else{
       showToast('❌ شماره تلفن یا رمز عبور معلم اشتباه است.');
     }
@@ -6058,13 +6066,13 @@ async function verifyAdminLogin(){
     }
   }catch(e){
     const inFrame=(function(){try{return window.self!==window.top;}catch(err){return true;}})();
-    if(inFrame&&typeof window.forceGithubRedirectForIframe==='function'){
-      window.forceGithubRedirectForIframe('این صفحه داخل قاب (iframe) باز شده و مرورگر دسترسی به سرور گوگل را بسته است؛ انتقال فوری به نسخه آنلاین گیت‌هاب...');
+    const hasBridge=!!(window.google&&window.google.script&&window.google.script.run);
+    if(inFrame&&!hasBridge&&typeof window.handleV67ConnectionIssue==='function'){
+      if(typeof window.openV67EntryCheckWindow==='function') window.openV67EntryCheckWindow('admin_login');
+      await window.handleV67ConnectionIssue('admin_login', true, true);
       return;
     }
-    showToast(inFrame
-      ?'این صفحه داخل قاب (iframe) باز شده و مرورگر دسترسی به سرور گوگل را بسته است؛ در حال انتقال به گیت‌هاب...'
-      :'مرورگر شما ارتباط با سرور گوگل را مسدود کرده است (AdBlock، حالت حریم خصوصی سخت‌گیرانه یا چند حساب گوگل فعال را بررسی کنید یا در حالت ناشناس تست کنید).');
+    showToast('📡 اینترنت شما قطع شد؛ لطفاً اتصال اینترنت خود را بررسی کنید و دوباره تلاش کنید.');
   }finally{
     if(btn){btn.disabled=false;btn.textContent=oldTxt||'ورود به پنل مدیر کل 👑';}
   }
@@ -6082,6 +6090,7 @@ function updateTeacherLocReminderBanner(){
 }
 
 function openStaffPanel(){
+  if(typeof window.openV67EntryCheckWindow==='function') window.openV67EntryCheckWindow('staff_panel');
   subsNavTeacherId=null;subsNavExamId=null;
   showPage('page-teacher');
   const isAdmin=staffSession.role==='admin';
@@ -9856,6 +9865,7 @@ function renderDeepLinkBanners(){
 
 const _origGoToDashboardV41 = goToDashboard;
 goToDashboard = function(){
+  if(typeof window.openV67EntryCheckWindow==='function') window.openV67EntryCheckWindow('student_panel');
   _origGoToDashboardV41();
   renderDeepLinkBanners();
 };
@@ -14836,6 +14846,59 @@ function applyAiPreviewQuestions(){
   };
 
   let _v66IframeRedirectTriggered = false;
+  let _v67EntryWindowUntil = _v64PageLoadTs + STARTUP_CHECK_WINDOW_MS;
+  let _v67EntryConnected = false;
+  let _v67ProbingNow = false;
+
+  // Open a short 15-second entry check window ONLY on initial startup, Teacher/Admin login/panel entry, or Student login/panel entry
+  window.openV67EntryCheckWindow = function(ctxName){
+    if(isAlreadyOnGithubPortal() || isUserTakingExamNow()) return;
+    // If startup already proved iframe works for this session, only re-check briefly on explicit login failures
+    if(_v64EverConnected && (ctxName === 'staff_panel' || ctxName === 'student_panel')) return;
+    _v67EntryConnected = false;
+    _v67EntryWindowUntil = Date.now() + 15000;
+  };
+
+  function isInV67EntryCheckWindow(){
+    if(isAlreadyOnGithubPortal() || isUserTakingExamNow()) return false;
+    if(_v67EntryConnected) return false;
+    return Date.now() <= _v67EntryWindowUntil;
+  }
+
+  // Actively probe real internet connectivity (no-cors ping to GitHub portal) to separate momentary offline from real iframe block!
+  window.v67ProbeInternetOnline = async function(){
+    if(typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+    try{
+      const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      const tid = ctrl ? setTimeout(() => { try{ ctrl.abort(); }catch(e){} }, 2800) : null;
+      await fetch(GITHUB_PORTAL_URL + '?netcheck=' + Date.now(), {
+        method: 'GET',
+        mode: 'no-cors',
+        cache: 'no-store',
+        signal: ctrl ? ctrl.signal : undefined
+      });
+      if(tid) clearTimeout(tid);
+      return true;
+    }catch(err){
+      return false;
+    }
+  };
+
+  function showCalmInternetDisconnectedUI(showToastAlert){
+    const el = document.getElementById('sheet-sync-indicator');
+    if(el){
+      el.classList.remove('connected', 'sync-is-connecting');
+      el.classList.add('sync-is-error');
+      el.innerHTML = '📡 اینترنت شما قطع شد؛ لطفاً اتصال اینترنت خود را بررسی کنید (کلیک برای تلاش مجدد)';
+    }
+    if(showToastAlert && typeof showToast === 'function'){
+      showToast('📡 اینترنت شما قطع شد؛ لطفاً اتصال اینترنت خود را بررسی کنید.');
+    }
+    if(typeof window.v62ShowInternetError === 'function'){
+      window.v62ShowInternetError('اینترنت شما قطع شد؛ لطفاً اتصال اینترنت خود را بررسی کنید. اطلاعات و پاسخ‌های شما حفظ شده است.');
+    }
+  }
+
   window.forceGithubRedirectForIframe = function(reasonText){
     if(isAlreadyOnGithubPortal()) return false;
     if(isUserTakingExamNow()) return false;
@@ -14846,7 +14909,6 @@ function applyAiPreviewQuestions(){
       if(typeof showToast === 'function'){
         showToast('🚀 ' + (reasonText || 'دسترسی سرور در قاب (iframe) مسدود است؛ انتقال فوری به نسخه آنلاین گیت‌هاب...'));
       }
-      // Immediate top-level breakout redirect (bypasses 30s startup window for Admin/Teacher panels)
       setTimeout(() => {
         try{
           if(window.top && window.top !== window.self){
@@ -14865,7 +14927,6 @@ function applyAiPreviewQuestions(){
         }
       }, 150);
     }
-    // Also show a fallback direct button in case the outer iframe sandbox blocks programmatic top navigation
     if(!document.getElementById('v64-gh-fallback-bar')){
       const bar = document.createElement('div');
       bar.id = 'v64-gh-fallback-bar';
@@ -14880,6 +14941,51 @@ function applyAiPreviewQuestions(){
       document.body.prepend(bar);
     }
     return true;
+  };
+
+  // V67 Smart Separator:
+  // - If NOT inside an iframe, OR already connected once before (proving iframe works), OR outside initial entry window, OR inside an exam:
+  //   NEVER redirect to GitHub -> show "اینترنت شما قطع شد؛ بررسی کنید".
+  // - If inside an iframe AND inside an initial entry window (startup / teacher login / student login):
+  //   Probe real internet first! Only redirect to GitHub if internet IS online (proving a genuine iframe block).
+  window.handleV67ConnectionIssue = async function(sourceContext, isIframeCandidate, showToastAlert){
+    if(isUserTakingExamNow() || isAlreadyOnGithubPortal() || !isIframeCandidate){
+      showCalmInternetDisconnectedUI(showToastAlert);
+      return false;
+    }
+    // If we already connected successfully to Google Sheets before, iframe is NOT blocking us -> it's a momentary internet drop!
+    const isExplicitLogin = (sourceContext === 'admin_login' || sourceContext === 'teacher_login' || sourceContext === 'student_login');
+    if(_v64EverConnected && !isExplicitLogin){
+      showCalmInternetDisconnectedUI(showToastAlert);
+      return false;
+    }
+    if(!isExplicitLogin && !isInV67EntryCheckWindow()){
+      showCalmInternetDisconnectedUI(showToastAlert);
+      return false;
+    }
+    if(_v67ProbingNow){
+      return false;
+    }
+    _v67ProbingNow = true;
+    let hasRealInternet = false;
+    try{
+      hasRealInternet = await window.v67ProbeInternetOnline();
+    }finally{
+      _v67ProbingNow = false;
+    }
+    if(!hasRealInternet){
+      // Confirmed internet loss (not iframe block!) -> NEVER redirect to GitHub
+      showCalmInternetDisconnectedUI(showToastAlert);
+      return false;
+    }
+    // Internet IS online, yet Google Sheets failed inside iframe during initial entry -> Genuine iframe block!
+    const el = document.getElementById('sheet-sync-indicator');
+    if(el){
+      el.classList.remove('connected', 'sync-is-connecting');
+      el.classList.add('sync-is-error');
+      el.innerHTML = '🚀 محدودیت قاب (iframe) — در حال انتقال فوری به نسخه آنلاین گیت‌هاب...';
+    }
+    return window.forceGithubRedirectForIframe('این صفحه داخل قاب (iframe) باز شده و مرورگر دسترسی به سرور گوگل را بسته است؛ انتقال فوری به گیت‌هاب...');
   };
 
   window.openPortalInExternalBrowser = function(){
@@ -14984,7 +15090,7 @@ function applyAiPreviewQuestions(){
     if(isOffline){
       el.classList.remove('connected');
       el.classList.add('sync-is-error');
-      el.innerHTML = '📡 اتصال اینترنت خود را چک کنید (کلیک برای بررسی مجدد)';
+      el.innerHTML = '📡 اینترنت شما قطع شد؛ لطفاً اتصال اینترنت خود را بررسی کنید (کلیک برای بررسی مجدد)';
       triggerSyncHighlightPulse(false);
       return;
     }
@@ -14992,6 +15098,7 @@ function applyAiPreviewQuestions(){
     if(st === 'connected'){
       _v64EverConnected = true;
       _v64StartupWindowClosed = true;
+      _v67EntryConnected = true;
       if(_v64WatchdogTimer){ clearTimeout(_v64WatchdogTimer); _v64WatchdogTimer = null; }
       el.classList.add('connected');
       el.innerHTML = '✅ متصل به سرور ابری گوگل شیت (فعال)';
@@ -15014,19 +15121,26 @@ function applyAiPreviewQuestions(){
     }else if(st === 'error' || st === 'iframe_blocked'){
       el.classList.remove('connected');
       el.classList.add('sync-is-error');
-      // If iframe explicitly blocks Google server access (including in Admin/Teacher panels), immediately redirect to GitHub!
-      if(st === 'iframe_blocked' && !isUserTakingExamNow() && !isAlreadyOnGithubPortal()){
-        el.innerHTML = '🚀 محدودیت قاب (iframe) — در حال انتقال فوری به نسخه آنلاین گیت‌هاب...';
-        window.forceGithubRedirectForIframe('این صفحه داخل قاب (iframe) باز شده و مرورگر دسترسی به سرور گوگل را بسته است؛ انتقال فوری به گیت‌هاب...');
-      }else if(canTriggerStartupGithubFallback()){
-        el.innerHTML = '🔴 عدم اتصال اولیه به ساختار سرور — در حال انتقال به نسخه آنلاین گیت‌هاب...';
-        window.triggerGithubAutoFallback('در بررسی اولیه، اتصال به سرور گوگل شیت از این مسیر برقرار نشد.');
+      const inFrameNow = (function(){try{return window.self!==window.top;}catch(err){return true;}})();
+      const hasBridgeNow = !!(window.google&&window.google.script&&window.google.script.run);
+      // Only probe & redirect during initial entry window when inside an iframe and never connected yet
+      if(inFrameNow && !hasBridgeNow && !_v64EverConnected && isInV67EntryCheckWindow() && !isUserTakingExamNow() && !isAlreadyOnGithubPortal()){
+        el.innerHTML = '⏳ در حال بررسی اتصال اینترنت و دسترسی قاب...';
+        window.handleV67ConnectionIssue('badge', true, false);
+      }else if(!inFrameNow && canTriggerStartupGithubFallback()){
+        // Non-iframe local file startup check: still probe internet first before suggesting GitHub!
+        el.innerHTML = '⏳ در حال بررسی وضعیت اتصال اینترنت...';
+        window.v67ProbeInternetOnline().then(online => {
+          if(online && canTriggerStartupGithubFallback()){
+            el.innerHTML = '🔴 عدم اتصال اولیه به ساختار سرور — در حال انتقال به نسخه آنلاین گیت‌هاب...';
+            window.triggerGithubAutoFallback('در بررسی اولیه، اتصال به سرور گوگل شیت از این مسیر برقرار نشد.');
+          }else{
+            showCalmInternetDisconnectedUI(false);
+          }
+        });
       }else{
-        // Post-startup or mid-exam: NEVER redirect to GitHub; simply ask user to check internet!
-        el.innerHTML = '🔴 اتصال اینترنت خود را چک کنید (کلیک برای تلاش مجدد)';
-        if(typeof window.v62ShowInternetError === 'function'){
-          window.v62ShowInternetError('ارتباط با سرور قطع شد — پاسخ‌ها و اطلاعات شما حفظ شده است.');
-        }
+        // Momentary internet drop, post-startup, or mid-exam: NEVER redirect to GitHub!
+        showCalmInternetDisconnectedUI(false);
       }
       if(!_v64StartupHighlighted) _v64StartupHighlighted = true;
       triggerSyncHighlightPulse(false);
