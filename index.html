@@ -3079,6 +3079,7 @@ try{localStorage.removeItem('sci5_v2_del_t');localStorage.removeItem('sci5_v2_de
 const pendingDelTeachers=new Map(); // phone -> deleteTimestamp
 const pendingDelStudents=new Map();
 const pendingDelSubs=new Map(); // phone -> deleteTimestamp
+const pendingDelExams=new Map(); // examId -> deleteTimestamp
 
 async function syncToGoogleSheet(payload){
   if(!gasUrl||!gasUrl.startsWith('https://'))return false;
@@ -3399,10 +3400,34 @@ async function pullCloudData(silent=true, force=false){
       deduplicateAllByPhone();
     }
 
-    // 3. Sync Exams (Always keep builtin sci-g5-l5 + merge cloud exams)
-    if(Array.isArray(data.exams)&&data.exams.length){
-      const map=new Map(examsDB.map(ex=>[ex.id,ex]));
-      data.exams.forEach(ex=>{if(ex&&typeof ex==='object'&&ex.id)map.set(ex.id,ex);});
+    // 3. Sync Exams (Cloud is authoritative for deletions + keep builtin sci-g5-l5 & fresh <15s local exams)
+    if(Array.isArray(data.exams)){
+      const map=new Map();
+      const builtinEx=examsDB.find(ex=>ex&&ex.id==='sci-g5-l5')||(typeof DEFAULT_EXAMS!=='undefined'&&DEFAULT_EXAMS[0]);
+      if(builtinEx)map.set(builtinEx.id,builtinEx);
+      // On public scope server only sends public exams, so keep non-public local exams unless pending deletion
+      if(data.scope==='public'){
+        examsDB.forEach(ex=>{
+          if(!ex||!ex.id)return;
+          if(pendingDelExams.has(ex.id))return;
+          map.set(ex.id,ex);
+        });
+      }else{
+        // Keep brand-new locally created exams (<20s) while their POST completes
+        examsDB.forEach(ex=>{
+          if(!ex||!ex.id||pendingDelExams.has(ex.id))return;
+          if(ex.createdTs&&(nowTs-ex.createdTs)<20000)map.set(ex.id,ex);
+        });
+      }
+      data.exams.forEach(ex=>{
+        if(!ex||typeof ex!=='object'||!ex.id)return;
+        const delTs=pendingDelExams.get(ex.id);
+        if(delTs){
+          if((nowTs-delTs)>30000)pendingDelExams.delete(ex.id);
+          else return;
+        }
+        map.set(ex.id,ex);
+      });
       examsDB=Array.from(map.values());
       safeSet(STORAGE_KEYS.exams,examsDB);
     }
@@ -7216,12 +7241,48 @@ function toggleExamPublic(exId){
 }
 
 function deleteCustomExam(exId){
+  if(!exId||exId==='sci-g5-l5'){
+    showToast('آزمون پایه پیش‌فرض قابل حذف نیست.');
+    return;
+  }
   const idx=examsDB.findIndex(e=>e.id===exId);
   if(idx<0)return;
-  examsDB.splice(idx,1);
-  safeSet(STORAGE_KEYS.exams,examsDB);
-  renderBuilderExamsGrid();
-  showToast('آزمون حذف شد.');
+  const exObj=examsDB[idx];
+  const exTitle=(exObj&&exObj.title)?exObj.title:'آزمون';
+  const doDelete=async()=>{
+    pendingDelExams.set(exId,Date.now());
+    cloudWriteLockUntil=Date.now()+8000;
+    examsDB=examsDB.filter(e=>e&&e.id!==exId);
+    safeSet(STORAGE_KEYS.exams,examsDB);
+    renderBuilderExamsGrid();
+    if(typeof updatePublicExamsCountBadge==='function')updatePublicExamsCountBadge();
+    if(typeof updatePlatformStatsUI==='function')updatePlatformStatsUI();
+    if(staffSession&&staffSession.role==='admin'&&typeof renderAdminExecutiveDashboard==='function')renderAdminExecutiveDashboard();
+    showToast(`🗑️ در حال حذف دائمی «${exTitle}» از گوگل شیت...`);
+    const payload={action:'delete_exam',id:exId,examId:exId};
+    if(staffSession&&staffSession.role==='admin'&&verifiedAdminPin){
+      payload.adminPin=verifiedAdminPin;
+    }else if(staffSession&&staffSession.teacherObj){
+      payload.teacherId=staffSession.teacherObj.id||'';
+      payload.teacherPhone=normalizePhone(staffSession.teacherObj.phone||'');
+      payload.teacherPass=staffSession.teacherObj.password||'';
+    }
+    try{
+      const ok=await syncToGoogleSheet(payload);
+      if(ok){
+        showToast(`✅ آزمون «${exTitle}» برای همیشه از سامانه و گوگل شیت حذف شد.`);
+      }else{
+        showToast('⚠️ حذف محلی انجام شد؛ به‌محض برقراری ارتباط با گوگل شیت به‌طور خودکار نهایی می‌شود.');
+      }
+    }catch(e){
+      showToast('⚠️ خطا در ارتباط با سرور هنگام حذف آزمون؛ مجدد تلاش می‌شود.');
+    }
+  };
+  if(typeof openDeleteConfirm==='function'){
+    openDeleteConfirm(`آیا از حذف کامل آزمون «${exTitle}» از سامانه و گوگل شیت مطمئن هستید؟`,doDelete);
+  }else{
+    doDelete();
+  }
 }
 
 function setBulkMode(mode){
