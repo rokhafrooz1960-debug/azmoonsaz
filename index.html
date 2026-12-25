@@ -1527,6 +1527,29 @@ body.dark-mode .v68-modal-reason{background:rgba(56,189,248,0.12);border-right-c
 
     <!-- Approved Teacher / Super Admin Workspace -->
     <div id="staff-workspace">
+      <!-- V68 Thin Top Background Sync Progress Bar -->
+      <div id="v68-bg-sync-bar" class="v68-bg-sync-bar" aria-hidden="true"><div class="v68-bg-sync-fill"></div></div>
+      <!-- V68 Today's Summary & Quick Access Strip -->
+      <div id="v68-today-summary-bar" class="v68-today-bar">
+        <div class="v68-today-metrics">
+          <div class="v68-today-pill">
+            <span class="v68-today-ic">🎓</span>
+            <div><small>ثبت‌نام امروز</small><b id="v68-stat-today-stu">۰</b></div>
+          </div>
+          <div class="v68-today-pill">
+            <span class="v68-today-ic">📝</span>
+            <div><small>آزمون امروز</small><b id="v68-stat-today-sub">۰</b></div>
+          </div>
+          <button type="button" id="v68-stat-pending-wrap" class="v68-today-pill v68-today-pill-warn" style="display:none" onclick="switchTeacherTab('teachers');if(typeof setAdminTeacherActivityFilter==='function')setAdminTeacherActivityFilter('pending')">
+            <span class="v68-today-ic">⏳</span>
+            <div><small>معلم در انتظار</small><b id="v68-stat-pending-tea">۰</b></div>
+          </button>
+        </div>
+        <div class="v68-today-actions">
+          <button type="button" class="v68-qa-btn v68-qa-gold" onclick="switchTeacherTab('builder');if(typeof startNewExamDraft==='function')startNewExamDraft();">➕ آزمون جدید</button>
+          <button type="button" class="v68-qa-btn v68-qa-navy" onclick="window.v68QuickCloudSync()">🔄 همگام‌سازی</button>
+        </div>
+      </div>
       <div id="teacher-loc-reminder-banner" style="display:none;background:linear-gradient(135deg,#ecfeff,#e0f2fe);border:1.5px solid #0284c7;border-radius:14px;padding:11px 14px;margin-bottom:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;font-family:'BMitra',Tahoma;font-size:1.02rem;color:#0c4a6e">
         <span>🗺️ <b>اطلاعیه برای همکاران گرامی:</b> برای اینکه دانش‌آموزان راحت‌تر و سریع‌تر نام مدرسه و معلم خود را پیدا کنند، لطفاً <b>استان و شهرستان</b> خود را (به‌صورت اختیاری) در تنظیمات پروفایل ثبت نمایید.</span>
         <button type="button" class="btn btn-sm btn-blue" onclick="openSettingsModal()">⚙️ ثبت استان و شهرستان</button>
@@ -2584,7 +2607,7 @@ const BUILTIN_SCI5_QUESTIONS=[
 // DATABASES (TEACHERS, STUDENTS, EXAMS, SUBMISSIONS, GRANTS)
 // ============================================================
 const DEFAULT_TEACHERS=[
-  {id:'t-owner',name:'محمدصادق رخ‌افروز',phone:'09150000000',password:'1234',school:'دبستان شهید انصاری',province:'خراسان جنوبی',city:'طبس',grade:'پنجم ابتدایی',status:'approved',createdAt:'مدیر کل سامانه'}
+  {id:'t-owner',name:'محمدصادق رخ‌افروز',phone:'09150000000',password:'1234',school:'دبستان شهید عصاری',province:'خراسان جنوبی',city:'طبس',grade:'پنجم ابتدایی',status:'approved',createdAt:'مدیر کل سامانه'}
 ];
 const DEFAULT_EXAMS=[
   {
@@ -4315,8 +4338,18 @@ function changeStudentTeacher(newTeacherId){
 }
 
 function logoutStudent(){
-  currentUser=null;safeSet(STORAGE_KEYS.session,null);
-  populateTeacherDropdowns();showPage('page-start');
+  try{ if(typeof stopWelcomeVoices==='function') stopWelcomeVoices(); }catch(e){}
+  try{ if(timer){ clearInterval(timer); timer=null; } }catch(e){}
+  currentUser=null;
+  safeSet(STORAGE_KEYS.session,null);
+  try{ localStorage.removeItem(STORAGE_KEYS.session); sessionStorage.removeItem(STORAGE_KEYS.session); delete __MEM_STORE__[STORAGE_KEYS.session]; }catch(e){}
+  try{ sessionStorage.setItem('sci5_just_logged_out','1'); }catch(e){}
+  __purgeWindowNameVaultKeys([STORAGE_KEYS.session, 'sci5_v2_student_session']);
+  document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open'));
+  populateTeacherDropdowns();
+  showPage('page-start');
+  try{ history.replaceState({pageId:'page-start', loggedOut:true},''); }catch(e){}
+  showToast('🚪 با موفقیت از حساب کاربری خارج شدید.');
 }
 
 // ============================================================
@@ -5929,8 +5962,22 @@ function saveTeacherSessionPersistent(tObj){
   }catch(e){}
 }
 
+function __purgeWindowNameVaultKeys(keys){
+  try{
+    if(typeof window.name === 'string' && window.name.indexOf('__SCI5_VAULT__:') === 0){
+      const vault = JSON.parse(window.name.slice(15)) || {};
+      (keys || []).forEach(k => { delete vault[k]; });
+      window.name = '__SCI5_VAULT__:' + JSON.stringify(vault);
+    }
+  }catch(e){}
+}
 function clearTeacherSessionPersistent(){
   try{ localStorage.removeItem(TEACHER_SESSION_KEY); }catch(e){}
+  try{ localStorage.removeItem(TEACHER_CREDS_KEY); }catch(e){}
+  try{ sessionStorage.removeItem(TEACHER_SESSION_KEY); }catch(e){}
+  try{ sessionStorage.removeItem(TEACHER_CREDS_KEY); }catch(e){}
+  try{ delete __MEM_STORE__[TEACHER_SESSION_KEY]; delete __MEM_STORE__[TEACHER_CREDS_KEY]; }catch(e){}
+  __purgeWindowNameVaultKeys([TEACHER_SESSION_KEY, TEACHER_CREDS_KEY, 'sci5_v2_student_session']);
 }
 
 function openTeacherAuthModal(){
@@ -6194,15 +6241,25 @@ function goHomeKeepingSession(){
 }
 
 function exitStaffPanel(){
+  try{ if(typeof stopWelcomeVoices==='function') stopWelcomeVoices(); }catch(e){}
+  try{ if(typeof stopAllVoices==='function') stopAllVoices(); }catch(e){}
+  try{ if(timer){ clearInterval(timer); timer=null; } }catch(e){}
   staffSession=null;
   verifiedAdminPin='';
-  try{sessionStorage.removeItem('sci5_admin_pin_sess');}catch(e){}
+  try{ sessionStorage.removeItem('sci5_admin_pin_sess'); }catch(e){}
+  try{ sessionStorage.setItem('sci5_just_logged_out','1'); }catch(e){}
   clearTeacherSessionPersistent();
   currentUser=null;
   safeSet(STORAGE_KEYS.session,null);
+  try{ localStorage.removeItem(STORAGE_KEYS.session); sessionStorage.removeItem(STORAGE_KEYS.session); delete __MEM_STORE__[STORAGE_KEYS.session]; }catch(e){}
+  __purgeWindowNameVaultKeys([STORAGE_KEYS.session, 'sci5_v2_student_session', TEACHER_SESSION_KEY, TEACHER_CREDS_KEY]);
+  document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open'));
+  ['tlog-pass','admin-pin-input'].forEach(id => { const el=document.getElementById(id); if(el) el.value=''; });
+  const bnav = document.getElementById('v68-staff-bottom-nav');
+  if(bnav) bnav.style.display = 'none';
   populateTeacherDropdowns();
   showPage('page-start');
-  try{ history.replaceState({pageId:'page-start'},''); }catch(e){}
+  try{ history.replaceState({pageId:'page-start', loggedOut:true},''); }catch(e){}
   showToast('🚪 با موفقیت از حساب کاربری خارج شدید.');
 }
 
@@ -6315,10 +6372,19 @@ function renderAdminTeachersList(){
     try{ renderAdminExecutiveDashboard(); }catch(e){}
     return;
   }
-  const teaLim = qSearchRaw ? 100 : (window._adminTeaPageLimit || 50);
-  const teaSlice = filtered.slice(0, teaLim);
-  const teaMoreHtml = filtered.length > teaSlice.length
-    ? `<div class="v68-load-more-wrap"><button type="button" class="btn btn-sm btn-blue" onclick="window._adminTeaPageLimit=(window._adminTeaPageLimit||50)+50;renderAdminTeachersList()">⬇️ نمایش ۵۰ معلم بعدی (${pNum(teaSlice.length)} از ${pNum(filtered.length)})</button><button type="button" class="btn btn-sm" style="background:#f1f5f9;color:#334155" onclick="window._adminTeaPageLimit=${filtered.length};renderAdminTeachersList()">نمایش همه</button></div>`
+  const TEA_PER_PAGE = 30;
+  const teaFilterKey = adminTeacherActivityFilter + '|' + qSearchRaw;
+  if(window._adminTeaLastKey !== teaFilterKey){ window._adminTeaPage = 1; window._adminTeaLastKey = teaFilterKey; }
+  const teaTotalPages = Math.max(1, Math.ceil(filtered.length / TEA_PER_PAGE));
+  window._adminTeaPage = Math.min(Math.max(1, window._adminTeaPage || 1), teaTotalPages);
+  const teaStart = (window._adminTeaPage - 1) * TEA_PER_PAGE;
+  const teaSlice = filtered.slice(teaStart, teaStart + TEA_PER_PAGE);
+  const teaMoreHtml = teaTotalPages > 1
+    ? `<div class="v68-pager-bar">
+         <button type="button" class="btn btn-sm v68-pager-btn" ${window._adminTeaPage<=1?'disabled':''} onclick="window._adminTeaPage=Math.max(1,(window._adminTeaPage||1)-1);renderAdminTeachersList()">◀ صفحه قبل</button>
+         <span class="v68-pager-info">صفحه <b>${pNum(window._adminTeaPage)}</b> از <b>${pNum(teaTotalPages)}</b> <small>(${pNum(teaStart+1)} تا ${pNum(teaStart+teaSlice.length)} از ${pNum(filtered.length)} معلم)</small></span>
+         <button type="button" class="btn btn-sm v68-pager-btn" ${window._adminTeaPage>=teaTotalPages?'disabled':''} onclick="window._adminTeaPage=Math.min(${teaTotalPages},(window._adminTeaPage||1)+1);renderAdminTeachersList()">صفحه بعد ▶</button>
+       </div>`
     : '';
   wrap.innerHTML=policyBanner+teaSlice.map(({t,exCnt,stuCnt,subCnt,isActive})=>`
     <div class="sub-row ${t.status==='approved'?'approved':'pending'}">
@@ -8170,10 +8236,20 @@ function renderAdminStudentsTable(){
     wrap.innerHTML=`<div class="info-alert" style="margin:0;text-align:center">هنوز دانش‌آموزی ثبت‌نام نکرده (یا موردی با این جستجو یافت نشد).</div>`;
     return;
   }
-  const lim = qRaw ? 100 : (window._adminStuPageLimit || 50);
-  const pageList = list.slice(0, lim);
-  const hasMore = list.length > pageList.length;
-  const moreHtml = hasMore ? `<div class="v68-load-more-wrap"><button type="button" class="btn btn-sm btn-blue" onclick="window._adminStuPageLimit=(window._adminStuPageLimit||50)+50;renderAdminStudentsTable()">⬇️ نمایش ۵۰ دانش‌آموز بعدی (${pNum(pageList.length)} از ${pNum(list.length)})</button><button type="button" class="btn btn-sm" style="background:#f1f5f9;color:#334155" onclick="window._adminStuPageLimit=${list.length};renderAdminStudentsTable()">نمایش همه</button></div>` : '';
+  const STU_PER_PAGE = 30;
+  const stuFilterKey = adminStudentActivityFilter + '|' + qRaw;
+  if(window._adminStuLastKey !== stuFilterKey){ window._adminStuPage = 1; window._adminStuLastKey = stuFilterKey; }
+  const stuTotalPages = Math.max(1, Math.ceil(list.length / STU_PER_PAGE));
+  window._adminStuPage = Math.min(Math.max(1, window._adminStuPage || 1), stuTotalPages);
+  const stuStart = (window._adminStuPage - 1) * STU_PER_PAGE;
+  const pageList = list.slice(stuStart, stuStart + STU_PER_PAGE);
+  const moreHtml = stuTotalPages > 1
+    ? `<div class="v68-pager-bar">
+         <button type="button" class="btn btn-sm v68-pager-btn" ${window._adminStuPage<=1?'disabled':''} onclick="window._adminStuPage=Math.max(1,(window._adminStuPage||1)-1);renderAdminStudentsTable()">◀ صفحه قبل</button>
+         <span class="v68-pager-info">صفحه <b>${pNum(window._adminStuPage)}</b> از <b>${pNum(stuTotalPages)}</b> <small>(${pNum(stuStart+1)} تا ${pNum(stuStart+pageList.length)} از ${pNum(list.length)} دانش‌آموز)</small></span>
+         <button type="button" class="btn btn-sm v68-pager-btn" ${window._adminStuPage>=stuTotalPages?'disabled':''} onclick="window._adminStuPage=Math.min(${stuTotalPages},(window._adminStuPage||1)+1);renderAdminStudentsTable()">صفحه بعد ▶</button>
+       </div>`
+    : '';
   wrap.innerHTML=`
     <div class="admin-table-wrap">
       <table class="admin-table">
@@ -8198,7 +8274,7 @@ function renderAdminStudentsTable(){
             const phKey=normalizePhone(u.phone);
             const subCnt=phKey?(subCntMap.get(phKey)||0):0;
             return `<tr>
-              <td>${pNum(i+1)}</td>
+              <td>${pNum(stuStart+i+1)}</td>
               <td><b>${u.name}</b></td>
               <td style="direction:ltr;text-align:right">${pNum(u.phone)}</td>
               <td>${tName}</td>
@@ -8318,6 +8394,7 @@ function exportUsersExcel(scope){
       <tbody>${rowsHtml}</tbody>
     </table>
   
+
 
 
 </body></html>`;
@@ -8468,7 +8545,7 @@ function chooseWelcomeRole(role){
 window.addEventListener('DOMContentLoaded',()=>{
   setTimeout(()=>{
     try{
-      const hide=localStorage.getItem('sci5_hide_role_welcome')==='1';
+      const hide=(localStorage.getItem('sci5_hide_role_welcome')==='1' || sessionStorage.getItem('sci5_just_logged_out')==='1');
       if(!hide&&!currentUser&&!staffSession){
         const startPage=document.getElementById('page-start');
         if(startPage&&startPage.classList.contains('active')){
@@ -15506,7 +15583,7 @@ function applyAiPreviewQuestions(){
   const OWNER_CANONICAL = {
     id: 't-owner',
     name: 'محمدصادق رخ‌افروز',
-    school: 'دبستان شهید انصاری',
+    school: 'دبستان شهید عصاری',
     province: 'خراسان جنوبی',
     city: 'طبس',
     grade: 'پنجم ابتدایی',
@@ -15567,7 +15644,7 @@ function applyAiPreviewQuestions(){
         }
         teachersDB[ownerIdx] = Object.assign({}, OWNER_CANONICAL, { phone: '09150000000', password: '1234', createdAt: 'مدیر کل سامانه' });
       }else{
-        teachersDB[ownerIdx] = Object.assign({}, cur, OWNER_CANONICAL);
+        teachersDB[ownerIdx] = Object.assign({}, OWNER_CANONICAL, cur, { id: 't-owner', status: 'approved' });
       }
     }else{
       teachersDB.unshift(Object.assign({}, OWNER_CANONICAL, { phone: '09150000000', password: '1234', createdAt: 'مدیر کل سامانه' }));
@@ -15600,7 +15677,7 @@ function applyAiPreviewQuestions(){
   const _origResolveStuV63 = window.resolveTrueStudentTeacher;
   window.resolveTrueStudentTeacher = function(u){
     if(u && window.isStudentInOwner15V63(u.name)){
-      return { id: 't-owner', name: OWNER_CANONICAL.name, school: OWNER_CANONICAL.school };
+      const _liveOwn = (teachersDB || []).find(t => t && t.id === 't-owner') || OWNER_CANONICAL; return { id: 't-owner', name: _liveOwn.name || OWNER_CANONICAL.name, school: _liveOwn.school || OWNER_CANONICAL.school };
     }
     const res = (typeof _origResolveStuV63 === 'function') ? _origResolveStuV63(u) : { id: u && u.teacherId || 't-owner', name: u && u.teacherName || '' };
     if(u && res && res.id === 't-owner' && !u.addedByOwner){
@@ -15626,12 +15703,19 @@ function applyAiPreviewQuestions(){
     const _origSaveProfV63 = window.saveTeacherProfileFromSettings;
     window.saveTeacherProfileFromSettings = function(){
       window.sanitizeOwnerInTeachersDB();
+      try{ cloudWriteLockUntil = Date.now() + 9000; }catch(e){}
       const res = _origSaveProfV63.apply(this, arguments);
-      // If admin saved t-owner, also send with adminPin so GAS v59 accepts it securely
-      if(staffSession && staffSession.role === 'admin' && verifiedAdminPin){
-        const o = teachersDB.find(t => t && t.id === 't-owner');
-        if(o) syncToGoogleSheet({ action: 'upsert_teacher', adminPin: verifiedAdminPin, teacher: o });
-      }
+      try{
+        safeSet(STORAGE_KEYS.teachers, teachersDB);
+        if(staffSession && staffSession.role === 'admin'){
+          const o = teachersDB.find(t => t && t.id === 't-owner');
+          if(o){
+            staffSession.teacherObj = Object.assign({}, o);
+            const _pin = verifiedAdminPin || (function(){ try{ return sessionStorage.getItem('sci5_admin_pin_sess') || ''; }catch(e){ return ''; } })();
+            if(_pin) syncToGoogleSheet({ action: 'upsert_teacher', adminPin: _pin, teacher: o });
+          }
+        }
+      }catch(e){}
       return res;
     };
   }
@@ -16181,13 +16265,21 @@ function applyAiPreviewQuestions(){
         }
       }
 
-      // Re-render ALL admin views immediately
-      if(typeof renderAdminTeachersList === 'function') renderAdminTeachersList();
-      if(typeof renderAdminStudentsTable === 'function') renderAdminStudentsTable();
-      if(typeof renderTeacherMyStudents === 'function') renderTeacherMyStudents();
-      if(typeof renderTeacherSubmissions === 'function') renderTeacherSubmissions();
-      if(typeof renderBuilderExamsGrid === 'function') renderBuilderExamsGrid();
-      if(typeof renderNoticesAndTicketsPanel === 'function') renderNoticesAndTicketsPanel();
+      // V68 Performance: Re-render ONLY the currently visible tab + today summary bar (zero lag!)
+      const _vis = id => { const el=document.getElementById(id); return !!(el && el.style.display !== 'none'); };
+      if(_vis('tpanel-teachers')){
+        if(typeof renderAdminTeachersList === 'function') renderAdminTeachersList();
+        if(typeof renderAdminStudentsTable === 'function') renderAdminStudentsTable();
+      } else if(_vis('tpanel-students')){
+        if(typeof renderTeacherMyStudents === 'function') renderTeacherMyStudents();
+      } else if(_vis('tpanel-subs')){
+        if(typeof renderTeacherSubmissions === 'function') renderTeacherSubmissions();
+      } else if(_vis('tpanel-builder')){
+        if(typeof renderBuilderExamsGrid === 'function') renderBuilderExamsGrid();
+      } else if(_vis('tpanel-notices')){
+        if(typeof renderNoticesAndTicketsPanel === 'function') renderNoticesAndTicketsPanel();
+      }
+      if(typeof window.renderV68TodaySummaryBar === 'function') window.renderV68TodaySummaryBar();
       updateNoticesTabBadge();
     }finally{
       showAdminAutoLoadBar(false);
@@ -16208,6 +16300,471 @@ function applyAiPreviewQuestions(){
       return r;
     };
   }
+})();
+</script>
+
+
+<!-- ========================================================================= -->
+<!-- V68: NAVY & GOLD BRAND IDENTITY + BOTTOM NAV + TODAY SUMMARY + SYNC BAR   -->
+<!-- ========================================================================= -->
+<style id="v68-brand-ux-styles">
+  :root {
+    --brand-navy: #0B1F3A;
+    --brand-navy-2: #132B4D;
+    --brand-navy-3: #1E3A63;
+    --brand-gold: #D4A017;
+    --brand-gold-soft: #F0C14B;
+    --brand-gold-bg: rgba(212, 160, 23, 0.12);
+    --brand-ivory: #F8FAFC;
+  }
+
+  /* Navy & Gold visual identity accents (light mode) */
+  body:not(.dark-mode) #page-teacher .box {
+    border-top: 4px solid var(--brand-gold);
+    box-shadow: 0 12px 34px rgba(11, 31, 58, 0.09);
+  }
+  body:not(.dark-mode) #panel-role-heading {
+    color: var(--brand-navy);
+  }
+  body:not(.dark-mode) .teacher-tab.active {
+    background: linear-gradient(135deg, var(--brand-navy), var(--brand-navy-2)) !important;
+    color: #fff !important;
+    border-color: var(--brand-gold) !important;
+    box-shadow: 0 6px 16px rgba(11, 31, 58, 0.22);
+  }
+  body:not(.dark-mode) .live-clock-bar {
+    background: linear-gradient(135deg, #0B1F3A, #16335B) !important;
+    color: #fff !important;
+    border: 1px solid rgba(212, 160, 23, 0.45) !important;
+  }
+  body:not(.dark-mode) .clock-time-pill {
+    background: rgba(212, 160, 23, 0.2) !important;
+    color: #FDE68A !important;
+    border: 1px solid rgba(240, 193, 75, 0.45) !important;
+  }
+
+  /* Dark mode navy-gold refinement */
+  body.dark-mode #page-teacher .box {
+    background: #0F1C30;
+    border-top: 4px solid var(--brand-gold);
+  }
+  body.dark-mode .teacher-tab.active {
+    background: linear-gradient(135deg, #16335B, #0B1F3A) !important;
+    border-color: var(--brand-gold-soft) !important;
+    color: #FEF3C7 !important;
+  }
+
+  /* Thin Top Silent Background Sync Progress Bar */
+  .v68-bg-sync-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3.5px;
+    background: rgba(11, 31, 58, 0.14);
+    z-index: 999999;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  .v68-bg-sync-bar.active {
+    opacity: 1;
+  }
+  .v68-bg-sync-fill {
+    width: 38%;
+    height: 100%;
+    background: linear-gradient(90deg, var(--brand-navy), var(--brand-gold), var(--brand-gold-soft));
+    border-radius: 99px;
+    animation: v68SyncSlide 1.15s infinite ease-in-out;
+  }
+  @keyframes v68SyncSlide {
+    0% { transform: translateX(180%); }
+    100% { transform: translateX(-280%); }
+  }
+
+  /* Today's Summary & Quick Access Strip */
+  .v68-today-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: linear-gradient(135deg, #0B1F3A 0%, #153158 100%);
+    color: #fff;
+    border: 1.5px solid rgba(212, 160, 23, 0.55);
+    border-radius: 16px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    box-shadow: 0 8px 22px rgba(11, 31, 58, 0.16);
+  }
+  .v68-today-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .v68-today-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 12px;
+    padding: 6px 11px;
+    color: #fff;
+    font-family: 'BMitra', Tahoma, sans-serif;
+    line-height: 1.25;
+  }
+  .v68-today-pill small {
+    display: block;
+    font-size: 0.78rem;
+    color: #CBD5E1;
+  }
+  .v68-today-pill b {
+    font-family: 'BTitr', Tahoma, sans-serif;
+    font-size: 1.02rem;
+    color: #FDE68A;
+  }
+  .v68-today-pill-warn {
+    background: rgba(212, 160, 23, 0.22);
+    border-color: rgba(240, 193, 75, 0.65);
+    cursor: pointer;
+    transition: transform 0.15s ease;
+  }
+  .v68-today-pill-warn:hover { transform: translateY(-1px); }
+  .v68-today-ic { font-size: 1.15rem; }
+  .v68-today-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .v68-qa-btn {
+    border: none;
+    border-radius: 11px;
+    padding: 8px 13px;
+    font-family: 'BTitr', Tahoma, sans-serif;
+    font-size: 0.86rem;
+    cursor: pointer;
+    transition: transform 0.15s ease, filter 0.15s ease;
+  }
+  .v68-qa-btn:active { transform: scale(0.97); }
+  .v68-qa-gold {
+    background: linear-gradient(135deg, #D4A017, #F0C14B);
+    color: #0B1F3A;
+    font-weight: 700;
+  }
+  .v68-qa-navy {
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+  }
+
+  /* 30-Per-Page Pagination Bar */
+  .v68-pager-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin: 14px 0 6px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: rgba(11, 31, 58, 0.05);
+    border: 1px solid rgba(212, 160, 23, 0.35);
+  }
+  body.dark-mode .v68-pager-bar {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(240, 193, 75, 0.3);
+  }
+  .v68-pager-btn {
+    background: linear-gradient(135deg, var(--brand-navy), var(--brand-navy-2)) !important;
+    color: #fff !important;
+    border: 1px solid rgba(212, 160, 23, 0.5) !important;
+    border-radius: 10px !important;
+    padding: 6px 13px !important;
+    font-family: 'BTitr', Tahoma, sans-serif !important;
+    font-size: 0.84rem !important;
+  }
+  .v68-pager-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+  .v68-pager-info {
+    font-family: 'BMitra', Tahoma, sans-serif;
+    font-size: 0.98rem;
+    color: var(--text-color);
+  }
+  .v68-pager-info small {
+    color: var(--text-muted);
+    margin-right: 4px;
+  }
+
+  /* Mobile App-Style Fixed Bottom Navigation Bar */
+  #v68-staff-bottom-nav {
+    display: none;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 99990;
+    background: linear-gradient(180deg, #0B1F3A 0%, #08172B 100%);
+    border-top: 2px solid var(--brand-gold);
+    box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.28);
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+    justify-content: space-around;
+    align-items: center;
+    gap: 2px;
+  }
+  .v68-bnav-item {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: none;
+    color: #CBD5E1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 6px 2px;
+    border-radius: 12px;
+    cursor: pointer;
+    position: relative;
+    transition: background 0.18s ease, color 0.18s ease, transform 0.12s ease;
+    font-family: 'BMitra', Tahoma, sans-serif;
+  }
+  .v68-bnav-item:active { transform: scale(0.95); }
+  .v68-bnav-ic { font-size: 1.25rem; line-height: 1.1; }
+  .v68-bnav-lbl {
+    font-size: 0.74rem;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .v68-bnav-item.active {
+    background: rgba(212, 160, 23, 0.2);
+    color: #FDE68A;
+  }
+  .v68-bnav-item.active::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    width: 24px;
+    height: 3px;
+    border-radius: 99px;
+    background: var(--brand-gold-soft);
+  }
+  .v68-bnav-badge {
+    position: absolute;
+    top: 2px;
+    left: 50%;
+    transform: translateX(6px);
+    background: #EF4444;
+    color: #fff;
+    font-size: 0.68rem;
+    font-weight: 700;
+    min-width: 17px;
+    height: 17px;
+    line-height: 17px;
+    border-radius: 99px;
+    padding: 0 4px;
+    display: none;
+  }
+
+  /* On mobile/tablet screens, hide bulky top tabs and use sleek bottom app nav */
+  @media (max-width: 820px) {
+    #page-teacher.active {
+      padding-bottom: 84px !important;
+    }
+    #page-teacher .teacher-tabs {
+      display: none !important;
+    }
+    .v68-today-bar {
+      padding: 9px 11px;
+    }
+    .v68-today-actions {
+      width: 100%;
+    }
+    .v68-qa-btn {
+      flex: 1;
+      text-align: center;
+    }
+  }
+</style>
+
+<nav id="v68-staff-bottom-nav" aria-label="منوی سریع پنل">
+  <button type="button" class="v68-bnav-item active" data-tab="subs" onclick="switchTeacherTab('subs')">
+    <span class="v68-bnav-ic">📋</span>
+    <span class="v68-bnav-lbl">نمرات</span>
+  </button>
+  <button type="button" class="v68-bnav-item" data-tab="builder" onclick="switchTeacherTab('builder')">
+    <span class="v68-bnav-ic">🧩</span>
+    <span class="v68-bnav-lbl">آزمون‌ها</span>
+  </button>
+  <button type="button" class="v68-bnav-item" data-tab="students" onclick="switchTeacherTab('students')">
+    <span class="v68-bnav-ic">👨‍🎓</span>
+    <span class="v68-bnav-lbl">دانش‌آموزان</span>
+  </button>
+  <button type="button" class="v68-bnav-item" data-tab="notices" onclick="switchTeacherTab('notices')">
+    <span class="v68-bnav-ic">📢</span>
+    <span class="v68-bnav-lbl">پیام‌ها</span>
+    <span id="v68-bnav-notices-badge" class="v68-bnav-badge">۰</span>
+  </button>
+  <button type="button" class="v68-bnav-item" data-tab="teachers" id="v68-bnav-teachers" style="display:none" onclick="switchTeacherTab('teachers')">
+    <span class="v68-bnav-ic">👑</span>
+    <span class="v68-bnav-lbl">کاربران</span>
+  </button>
+  <button type="button" class="v68-bnav-item" data-tab="sheet" id="v68-bnav-sheet" style="display:none" onclick="switchTeacherTab('sheet')">
+    <span class="v68-bnav-ic">🔗</span>
+    <span class="v68-bnav-lbl">سرور</span>
+  </button>
+</nav>
+
+<script id="v68-ux-controller">
+(function(){
+  function setV68SyncBar(on){
+    const bar = document.getElementById('v68-bg-sync-bar');
+    if(bar) bar.classList.toggle('active', !!on);
+  }
+  window.setV68SyncBar = setV68SyncBar;
+
+  window.v68QuickCloudSync = async function(){
+    setV68SyncBar(true);
+    try{
+      if(typeof pullCloudData === 'function'){
+        await pullCloudData(false, true);
+      }
+    }catch(e){}
+    finally{
+      setV68SyncBar(false);
+      window.renderV68TodaySummaryBar();
+    }
+  };
+
+  function getTodayJalaliPrefix(){
+    try{
+      return new Intl.DateTimeFormat('fa-IR-u-ca-persian', { year:'numeric', month:'2-digit', day:'2-digit' }).format(new Date());
+    }catch(e){ return ''; }
+  }
+  function normDigitsV68(s){
+    return String(s || '').replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+  }
+  function isTodayRecordV68(rec){
+    if(!rec) return false;
+    const ts = Number(rec.createdTs || rec.submittedTs || rec.timestamp || 0);
+    if(ts > 1e12){
+      const d = new Date(ts), now = new Date();
+      return d.getFullYear()===now.getFullYear() && d.getMonth()===now.getMonth() && d.getDate()===now.getDate();
+    }
+    const todayFa = normDigitsV68(getTodayJalaliPrefix());
+    if(!todayFa) return false;
+    const raw = normDigitsV68(rec.registeredAt || rec.createdAt || rec.date || rec.submittedAt || '');
+    return raw.includes(todayFa) || raw.includes(todayFa.replace(/\/0/g, '/'));
+  }
+
+  window.renderV68TodaySummaryBar = function(){
+    const bar = document.getElementById('v68-today-summary-bar');
+    if(!bar || !staffSession) return;
+    const isAdmin = (staffSession.role === 'admin');
+    const myTid = (staffSession.teacherObj && staffSession.teacherObj.id) ? staffSession.teacherObj.id : 't-owner';
+    const stuList = isAdmin ? (usersDB || []) : (usersDB || []).filter(u => u && (typeof doesStudentBelongToTeacher==='function' ? doesStudentBelongToTeacher(u, myTid) : u.teacherId === myTid));
+    const subList = isAdmin ? (subsDB || []) : (subsDB || []).filter(s => s && (s.teacherId === myTid));
+
+    const todayStu = stuList.filter(isTodayRecordV68).length;
+    const todaySub = subList.filter(isTodayRecordV68).length;
+    const pendingTea = isAdmin ? (teachersDB || []).filter(t => t && t.status !== 'approved').length : 0;
+
+    const elStu = document.getElementById('v68-stat-today-stu');
+    const elSub = document.getElementById('v68-stat-today-sub');
+    const elPen = document.getElementById('v68-stat-pending-tea');
+    const wrapPen = document.getElementById('v68-stat-pending-wrap');
+    if(elStu) elStu.textContent = pNum(todayStu);
+    if(elSub) elSub.textContent = pNum(todaySub);
+    if(elPen) elPen.textContent = pNum(pendingTea);
+    if(wrapPen) wrapPen.style.display = isAdmin ? 'inline-flex' : 'none';
+  };
+
+  function syncV68BottomNavVisibility(){
+    const nav = document.getElementById('v68-staff-bottom-nav');
+    if(!nav) return;
+    const pageTeacher = document.getElementById('page-teacher');
+    const ws = document.getElementById('staff-workspace');
+    const show = !!(pageTeacher && pageTeacher.classList.contains('active') && staffSession && ws && ws.style.display !== 'none' && window.innerWidth <= 820);
+    nav.style.display = show ? 'flex' : 'none';
+    const isAdmin = !!(staffSession && staffSession.role === 'admin');
+    const bTea = document.getElementById('v68-bnav-teachers');
+    const bSht = document.getElementById('v68-bnav-sheet');
+    if(bTea) bTea.style.display = isAdmin ? 'flex' : 'none';
+    if(bSht) bSht.style.display = isAdmin ? 'flex' : 'none';
+    // Sync unread notices badge
+    const topBadge = document.getElementById('notices-tab-badge');
+    const botBadge = document.getElementById('v68-bnav-notices-badge');
+    if(topBadge && botBadge){
+      botBadge.textContent = topBadge.textContent;
+      botBadge.style.display = (topBadge.style.display !== 'none' && topBadge.textContent && topBadge.textContent !== '۰' && topBadge.textContent !== '0') ? 'inline-block' : 'none';
+    }
+  }
+  window.syncV68BottomNavVisibility = syncV68BottomNavVisibility;
+
+  // Wrap switchTeacherTab to sync active bottom nav item & render today bar
+  if(typeof window.switchTeacherTab === 'function'){
+    const _origSwitchV68 = window.switchTeacherTab;
+    window.switchTeacherTab = function(tab){
+      const r = _origSwitchV68.apply(this, arguments);
+      document.querySelectorAll('#v68-staff-bottom-nav .v68-bnav-item').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-tab') === tab);
+      });
+      syncV68BottomNavVisibility();
+      window.renderV68TodaySummaryBar();
+      return r;
+    };
+  }
+
+  // Wrap showPage to toggle bottom nav cleanly
+  if(typeof window.showPage === 'function'){
+    const _origShowPageV68 = window.showPage;
+    window.showPage = function(id){
+      const r = _origShowPageV68.apply(this, arguments);
+      syncV68BottomNavVisibility();
+      return r;
+    };
+  }
+
+  // Wrap openStaffPanel to clear just_logged_out flag & render Today bar + bottom nav
+  if(typeof window.openStaffPanel === 'function'){
+    const _origOpenStaffV68 = window.openStaffPanel;
+    window.openStaffPanel = function(){
+      try{ sessionStorage.removeItem('sci5_just_logged_out'); }catch(e){}
+      const r = _origOpenStaffV68.apply(this, arguments);
+      setTimeout(() => {
+        syncV68BottomNavVisibility();
+        window.renderV68TodaySummaryBar();
+      }, 40);
+      return r;
+    };
+  }
+
+  // Wrap pullCloudData to show sleek thin top background sync bar
+  if(typeof window.pullCloudData === 'function'){
+    const _origPullV68 = window.pullCloudData;
+    window.pullCloudData = async function(){
+      setV68SyncBar(true);
+      try{
+        return await _origPullV68.apply(this, arguments);
+      }finally{
+        setV68SyncBar(false);
+        setTimeout(() => {
+          window.renderV68TodaySummaryBar();
+          syncV68BottomNavVisibility();
+        }, 60);
+      }
+    };
+  }
+
+  window.addEventListener('resize', syncV68BottomNavVisibility, { passive: true });
 })();
 </script>
 
