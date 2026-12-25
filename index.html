@@ -1138,6 +1138,52 @@ h1{color:#102542!important;background:none!important;-webkit-text-fill-color:#10
 #v64-gh-fallback-bar .v64-gh-btn:hover{transform:scale(1.04)}
 
 </style>
+
+<style id="v68-ui-fixes-css">
+#v62-net-banner{
+  position:fixed!important;top:12px!important;bottom:auto!important;left:50%!important;transform:translateX(-50%)!important;z-index:99999!important;
+  display:none;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;
+  max-width:min(94vw,660px);width:calc(100vw - 24px);box-sizing:border-box;padding:10px 15px;border-radius:14px;
+  background:linear-gradient(135deg,#fff1f2,#ffe4e6);border:2px solid #f43f5e;color:#881337;
+  box-shadow:0 12px 32px rgba(15,23,42,0.24);font-family:'BMitra',Tahoma,sans-serif;font-size:0.96rem;
+  line-height:1.55;direction:rtl;text-align:right;
+}
+#v62-net-banner.is-ok{background:linear-gradient(135deg,#ecfdf5,#d1fae5)!important;border-color:#10b981!important;color:#065f46!important;}
+#v62-net-banner.is-warn{background:linear-gradient(135deg,#fffbeb,#fef3c7)!important;border-color:#f59e0b!important;color:#92400e!important;}
+#v62-net-banner .v62-net-btn{
+  border:none;border-radius:10px;padding:6px 13px;cursor:pointer;font-family:'BTitr',Tahoma,sans-serif;
+  font-size:0.84rem;background:#0f7c8c;color:#fff;white-space:nowrap;
+}
+#v62-net-banner .v62-net-close{border:none;background:transparent;color:inherit;cursor:pointer;font-size:1.1rem;padding:0 5px;opacity:0.75;}
+#v68-backup-modal-backdrop{
+  position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,0.62);backdrop-filter:blur(4px);
+  display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl;
+}
+#v68-backup-modal-card{
+  width:min(94vw,460px);background:#ffffff;color:#0f172a;border-radius:20px;padding:22px 20px;
+  box-shadow:0 24px 60px rgba(15,23,42,0.34);border:2px solid rgba(15,124,140,0.22);text-align:right;
+  font-family:'BMitra',Tahoma,sans-serif;line-height:1.75;
+}
+body.dark-mode #v68-backup-modal-card{background:#1e293b;color:#f1f5f9;border-color:rgba(56,189,248,0.3);}
+.v68-modal-title{font-family:'BTitr',Tahoma,sans-serif;font-size:1.12rem;color:#0f7c8c;margin:0 0 10px;}
+body.dark-mode .v68-modal-title{color:#38bdf8;}
+.v68-modal-reason{
+  background:rgba(15,124,140,0.08);border-right:4px solid #0f7c8c;border-radius:10px;
+  padding:10px 12px;margin:10px 0 14px;font-size:0.98rem;
+}
+body.dark-mode .v68-modal-reason{background:rgba(56,189,248,0.12);border-right-color:#38bdf8;}
+.v68-modal-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;}
+.v68-modal-btn-ok{
+  flex:1;min-width:165px;padding:10px 14px;border:none;border-radius:12px;cursor:pointer;
+  background:linear-gradient(135deg,#0f7c8c,#0284c7);color:#fff;font-family:'BTitr',Tahoma,sans-serif;font-size:0.94rem;
+}
+.v68-modal-btn-cancel{
+  flex:1;min-width:130px;padding:10px 14px;border:1.5px solid #cbd5e1;border-radius:12px;cursor:pointer;
+  background:transparent;color:inherit;font-family:'BTitr',Tahoma,sans-serif;font-size:0.9rem;
+}
+.v68-load-more-wrap{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:14px 0 4px;}
+</style>
+
 </head>
 <body>
 <div class="bg-animation"></div>
@@ -1177,7 +1223,7 @@ h1{color:#102542!important;background:none!important;-webkit-text-fill-color:#10
         <button type="button" class="role-pill-btn role-admin-btn" onclick="openAdminLoginModal()">👑 پنل مدیر کل</button>
         <button type="button" class="role-pill-btn role-settings-btn" onclick="openSettingsModal()">⚙️ تنظیمات</button>
       </div>
-      <div id="sheet-sync-indicator" class="sheet-sync-pill">📊 متصل به ساختار گوگل شیت</div>
+      <div id="sheet-sync-indicator" class="sheet-sync-pill">☁️ متصل به سرور مرکزی سامانه</div>
       <div class="online-live-pill js-online-pill"><span class="online-dot"></span><span>آنلاین: ۱ نفر • در حال انجام ارزشیابی: ۰ نفر</span></div>
     </div>
 
@@ -1494,7 +1540,7 @@ h1{color:#102542!important;background:none!important;-webkit-text-fill-color:#10
         <button type="button" id="ttab-students" class="teacher-tab" onclick="switchTeacherTab('students')">👨‍🎓 دانش‌آموزان من</button>
         <button type="button" id="ttab-notices" class="teacher-tab" onclick="switchTeacherTab('notices')">📢 اطلاعیه‌ها و تیکت <span id="notices-tab-badge" class="exam-chip" style="display:none;background:#ef4444;color:#fff;font-size:0.74rem;padding:1px 7px;margin-right:4px">۰</span></button>
         <button type="button" id="ttab-teachers" class="teacher-tab" style="display:none" onclick="switchTeacherTab('teachers')">👑 مدیریت کاربران و تایید معلمان</button>
-        <button type="button" id="ttab-sheet" class="teacher-tab" style="display:none" onclick="switchTeacherTab('sheet')">🔗 اتصال گوگل شیت</button>
+        <button type="button" id="ttab-sheet" class="teacher-tab" style="display:none" onclick="switchTeacherTab('sheet')">🔗 اتصال سرور مرکزی</button>
       </div>
 
       <!-- TAB 1: SUBMISSIONS & RE-ACTIVATION -->
@@ -2102,7 +2148,7 @@ h1{color:#102542!important;background:none!important;-webkit-text-fill-color:#10
         <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px">
           <button type="button" class="btn btn-sm btn-blue" onclick="saveGasUrl()">💾 ذخیره لینک اتصال</button>
           <button type="button" class="btn btn-sm btn-orange" onclick="copyGasCode()">📋 کپی کد آماده Apps Script</button>
-          <button type="button" class="btn btn-sm" onclick="pullCloudData(false)">🔄 دریافت و همگام‌سازی فوری از گوگل شیت</button>
+          <button type="button" class="btn btn-sm" onclick="pullCloudData(false)">🔄 همگام‌سازی فوری با سرور مرکزی</button>
         </div>
         <div class="code-box" id="gas-code-display"></div>
       </div>
@@ -3125,7 +3171,7 @@ async function fetchGasJson(paramsObj){
   if(!gasUrl||!gasUrl.startsWith('https://'))throw new Error('NO_GAS_URL');
   const p = paramsObj || {};
   const isAdminReq = (p.scope === 'admin' || p.action === 'verify_admin');
-  const timeoutMs = isAdminReq ? 35000 : 25000;
+  const timeoutMs = isAdminReq ? 45000 : 30000;
   const qs=Object.keys(p).map(k=>encodeURIComponent(k)+'='+encodeURIComponent(p[k])).join('&');
   const fullUrl=gasUrl+(gasUrl.includes('?')?'&':'?')+qs+'&_t='+Date.now();
 
@@ -3594,7 +3640,7 @@ async function pullCloudData(silent=true, force=false){
       }
     }
 
-    if(!silent)showToast('اطلاعات سامانه با گوگل شیت همگام‌سازی شد! ☁️✅');
+    if(!silent)showToast('اطلاعات سامانه با سرور مرکزی همگام‌سازی شد! ☁️✅');
     return true;
   }catch(e){
     const inFrame=(function(){try{return window.self!==window.top;}catch(err){return true;}})();
@@ -3605,7 +3651,7 @@ async function pullCloudData(silent=true, force=false){
     }
     updateSheetBadge('error');
     if(!silent){
-      showToast('📡 اینترنت شما قطع شد؛ لطفاً اتصال اینترنت خود را بررسی کنید.');
+      showToast('⏳ ارتباط با سرور مرکزی با تاخیر مواجه شد؛ لطفاً چند لحظه دیگر دوباره تلاش کنید.');
     }
     return false;
   }finally{isPullingCloud=false;if(pendingForcedPull){pendingForcedPull=false;setTimeout(()=>pullCloudData(true,true),150);}}
@@ -3619,18 +3665,18 @@ function updateSheetBadge(state, detail){
   if(state) window.__cloudSyncState = state;
   const st = window.__cloudSyncState;
   el.style.cursor = 'pointer';
-  el.title = 'برای همگام‌سازی و بررسی مجدد اتصال گوگل شیت کلیک کنید';
+  el.title = 'برای همگام‌سازی و بررسی مجدد اتصال سرور مرکزی کلیک کنید';
   el.onclick = () => { if(typeof pullCloudData==='function') pullCloudData(false, true); };
   if(!gasUrl||!gasUrl.startsWith('https://')){
     el.classList.remove('connected');
     el.style.background='';el.style.color='';el.style.borderColor='';
-    el.innerHTML='⚠️ حالت آفلاین (نیاز به لینک وب‌اپ گوگل شیت)';
+    el.innerHTML='⚠️ حالت آفلاین (عدم تنظیم سرور مرکزی)';
     return;
   }
   if(st === 'connected'){
     el.classList.add('connected');
     el.style.background='';el.style.color='';el.style.borderColor='';
-    el.innerHTML='🟢 متصل به گوگل شیت (همگام‌سازی واقعی فعال)';
+    el.innerHTML='🟢 متصل به سرور مرکزی (همگام‌سازی فعال)';
   }else if(st === 'iframe_blocked'){
     el.classList.remove('connected');
     el.style.background='#fff7ed';el.style.color='#c2410c';el.style.borderColor='#fb923c';
@@ -3638,11 +3684,11 @@ function updateSheetBadge(state, detail){
   }else if(st === 'error'){
     el.classList.remove('connected');
     el.style.background='#fef2f2';el.style.color='#b91c1c';el.style.borderColor='#f87171';
-    el.innerHTML='🔴 عدم اتصال به گوگل شیت (کلیک برای تلاش مجدد)';
+    el.innerHTML='⏳ عدم دریافت پاسخ از سرور مرکزی (کلیک برای تلاش مجدد)';
   }else{
     el.classList.remove('connected');
     el.style.background='#fffbeb';el.style.color='#b45309';el.style.borderColor='#fbbf24';
-    el.innerHTML='🟡 در حال اتصال به گوگل شیت...';
+    el.innerHTML='🟡 در حال اتصال به سرور مرکزی...';
   }
 }
 
@@ -4243,7 +4289,7 @@ async function handleLogin(){
           if(redirected) return;
         }
         if(!usersDB.find(u=>phoneMatches(u.phone,phone)&&passMatchesClient(u.password,pass))){
-          showAIBubble("📡 اینترنت شما قطع شد؛ لطفاً اتصال اینترنت خود را بررسی کنید و دوباره روی دکمه ورود بزنید (رمز شما اشتباه نیست).","📡",5500);
+          showAIBubble("⏳ ارتباط با سرور مرکزی با تاخیر مواجه شد؛ لطفاً اینترنت را بررسی کرده و دوباره روی دکمه ورود بزنید (رمز شما اشتباه نیست).","📡",5500);
           return;
         }
       }
@@ -6046,7 +6092,7 @@ async function handleTeacherLogin(){
         const redirected = await window.handleV67ConnectionIssue('teacher_login', true, true);
         if(redirected) return;
       }else{
-        showToast('📡 اینترنت شما قطع شد؛ لطفاً اتصال اینترنت خود را بررسی کنید و دوباره تلاش کنید (رمز شما اشتباه نیست).');
+        showToast('⏳ ارتباط با سرور مرکزی با تاخیر مواجه شد؛ لطفاً چند لحظه بعد دوباره تلاش کنید (رمز شما اشتباه نیست).');
       }
     }else{
       showToast('❌ شماره تلفن یا رمز عبور معلم اشتباه است.');
@@ -6068,7 +6114,7 @@ async function verifyAdminLogin(){
   const pin=(inp?inp.value:'').trim();
   if(!pin){showToast('لطفاً رمز ورود مدیر کل را وارد کنید.');return;}
   if(!gasUrl||!gasUrl.startsWith('https://')){
-    showToast('لینک اتصال به سرور گوگل شیت تنظیم نشده است.');return;
+    showToast('نشانی اتصال به سرور مرکزی تنظیم نشده است.');return;
   }
   const btn=document.querySelector('#admin-login-modal .btn-orange');
   const oldTxt=btn?btn.textContent:'';
@@ -6082,7 +6128,7 @@ async function verifyAdminLogin(){
       staffSession={role:'admin',teacherObj:teachersDB[0]};
       openStaffPanel();
     }else if(data&&typeof data.adminAuth==='undefined'){
-      showToast('⚠️ کد Apps Script گوگل شیت هنوز به نسخه ۱۴ به‌روزرسانی نشده است! ابتدا کد جدید را در Apps Script مستقر کنید.');
+      showToast('⚠️ نسخه سرور مرکزی قدیمی است؛ لطفاً سرور را به‌روزرسانی کنید.');
     }else if(data&&data.locked){
       showToast(`🔒 به دلیل ۵ بار رمز اشتباه، ورود مدیر کل تا ${pNum(data.waitSec||120)} ثانیه قفل شد.`);
     }else{
@@ -6097,7 +6143,7 @@ async function verifyAdminLogin(){
       await window.handleV67ConnectionIssue('admin_login', true, true);
       return;
     }
-    showToast('📡 اینترنت شما قطع شد؛ لطفاً اتصال اینترنت خود را بررسی کنید و دوباره تلاش کنید.');
+    showToast('⏳ ارتباط با سرور مرکزی با تاخیر مواجه شد؛ لطفاً چند لحظه بعد دوباره تلاش کنید.');
   }finally{
     if(btn){btn.disabled=false;btn.textContent=oldTxt||'ورود به پنل مدیر کل 👑';}
   }
@@ -6269,7 +6315,12 @@ function renderAdminTeachersList(){
     try{ renderAdminExecutiveDashboard(); }catch(e){}
     return;
   }
-  wrap.innerHTML=policyBanner+filtered.map(({t,exCnt,stuCnt,subCnt,isActive})=>`
+  const teaLim = qSearchRaw ? 100 : (window._adminTeaPageLimit || 50);
+  const teaSlice = filtered.slice(0, teaLim);
+  const teaMoreHtml = filtered.length > teaSlice.length
+    ? `<div class="v68-load-more-wrap"><button type="button" class="btn btn-sm btn-blue" onclick="window._adminTeaPageLimit=(window._adminTeaPageLimit||50)+50;renderAdminTeachersList()">⬇️ نمایش ۵۰ معلم بعدی (${pNum(teaSlice.length)} از ${pNum(filtered.length)})</button><button type="button" class="btn btn-sm" style="background:#f1f5f9;color:#334155" onclick="window._adminTeaPageLimit=${filtered.length};renderAdminTeachersList()">نمایش همه</button></div>`
+    : '';
+  wrap.innerHTML=policyBanner+teaSlice.map(({t,exCnt,stuCnt,subCnt,isActive})=>`
     <div class="sub-row ${t.status==='approved'?'approved':'pending'}">
       <div>
         <div style="font-family:'BTitr',Tahoma;font-size:1.1rem;color:var(--purple)">🧑‍🏫 ${t.name} <span style="font-size:0.88rem;color:var(--text-muted)">(${pNum(t.phone)})</span></div>
@@ -6288,7 +6339,7 @@ function renderAdminTeachersList(){
         <button type="button" class="btn btn-sm btn-blue" style="padding:6px 10px;font-size:0.86rem" onclick="resetTeacherPassByAdmin('${t.id}')">🔑 تغییر رمز</button>${t.id!=='t-owner'?`<button type="button" class="btn-del-mini" onclick="deleteTeacherByAdmin('${t.id}')">🗑️ حذف</button><button type="button" class="btn-block-mini" onclick="blockUserByAdmin('teacher','${t.id}','${t.phone}','${t.name}')">🚫 مسدود</button>`:''}
       </div>
     </div>
-  `).join('');
+  `).join('') + teaMoreHtml;
   try{ renderAdminExecutiveDashboard(); }catch(e){}
 }
 
@@ -6480,7 +6531,7 @@ function deleteSubmissionByStaff(subId){
   const sub=subsDB.find(s=>s.id===subId||s.trackingCode===subId);
   if(!sub)return;
   openDeleteConfirm(
-    `آیا مطمئن هستید که پاسخ‌برگ «${sub.studentName}» برای آزمون «${sub.examTitle}» (کد رهگیری: ${sub.trackingCode}) از سامانه و گوگل شیت حذف شود؟`,
+    `آیا مطمئن هستید که پاسخ‌برگ «${sub.studentName}» برای آزمون «${sub.examTitle}» (کد رهگیری: ${sub.trackingCode}) برای همیشه از سامانه حذف شود؟`,
     ()=>{
       const k=sub.id||sub.trackingCode;
       pendingDelSubs.set(k,Date.now());
@@ -6489,7 +6540,7 @@ function deleteSubmissionByStaff(subId){
       safeSet(STORAGE_KEYS.subs,subsDB);
       syncToGoogleSheet({action:'delete_submission',id:sub.id,trackingCode:sub.trackingCode,phone:sub.phone,examId:sub.examId});
       renderTeacherSubmissions();
-      showToast(`🗑️ پاسخ‌برگ «${sub.studentName}» از سامانه و گوگل شیت حذف شد.`);
+      showToast(`🗑️ پاسخ‌برگ «${sub.studentName}» برای همیشه از سامانه حذف شد.`);
     }
   );
 }
@@ -7264,7 +7315,7 @@ function deleteCustomExam(exId){
     if(typeof updatePublicExamsCountBadge==='function')updatePublicExamsCountBadge();
     if(typeof updatePlatformStatsUI==='function')updatePlatformStatsUI();
     if(staffSession&&staffSession.role==='admin'&&typeof renderAdminExecutiveDashboard==='function')renderAdminExecutiveDashboard();
-    showToast(`🗑️ در حال حذف دائمی «${exTitle}» از گوگل شیت...`);
+    showToast(`🗑️ در حال حذف دائمی «${exTitle}» از سرور مرکزی...`);
     const payload={action:'delete_exam',id:exId,examId:exId};
     if(staffSession&&staffSession.role==='admin'&&verifiedAdminPin){
       payload.adminPin=verifiedAdminPin;
@@ -7276,16 +7327,16 @@ function deleteCustomExam(exId){
     try{
       const ok=await syncToGoogleSheet(payload);
       if(ok){
-        showToast(`✅ آزمون «${exTitle}» برای همیشه از سامانه و گوگل شیت حذف شد.`);
+        showToast(`✅ آزمون «${exTitle}» برای همیشه برای همیشه از سامانه حذف شد.`);
       }else{
-        showToast('⚠️ حذف محلی انجام شد؛ به‌محض برقراری ارتباط با گوگل شیت به‌طور خودکار نهایی می‌شود.');
+        showToast('⚠️ حذف محلی انجام شد؛ به‌محض برقراری ارتباط با سرور مرکزی به‌طور خودکار نهایی می‌شود.');
       }
     }catch(e){
       showToast('⚠️ خطا در ارتباط با سرور هنگام حذف آزمون؛ مجدد تلاش می‌شود.');
     }
   };
   if(typeof openDeleteConfirm==='function'){
-    openDeleteConfirm(`آیا از حذف کامل آزمون «${exTitle}» از سامانه و گوگل شیت مطمئن هستید؟`,doDelete);
+    openDeleteConfirm(`آیا از حذف کامل آزمون «${exTitle}» برای همیشه از سامانه مطمئن هستید؟`,doDelete);
   }else{
     doDelete();
   }
@@ -7711,7 +7762,7 @@ async function finishAndSaveExam(){
 function saveGasUrl(){
   gasUrl=document.getElementById('gas-url-input').value.trim();
   safeSet(STORAGE_KEYS.gas,gasUrl);updateSheetBadge();
-  if(gasUrl){showToast('لینک ذخیره شد! در حال دریافت اطلاعات از گوگل شیت...');pullCloudData(false);}
+  if(gasUrl){showToast('تنظیمات ذخیره شد! در حال دریافت اطلاعات از سرور مرکزی...');pullCloudData(false);}
   else showToast('لینک اتصال پاک شد.');
 }
 function copyGasCode(){copyTextSafe(GAS_SCRIPT_CODE,'کد Apps Script کپی شد!');}
@@ -7963,7 +8014,7 @@ async function saveStudentProfileFromSettings(){
     await syncToGoogleSheet({action:'delete_student',phone:oldPhone});
   }
   await syncToGoogleSheet({action:'upsert_student',user:currentUser});
-  showToast('مشخصات شما بلافاصله در سامانه و گوگل شیت ذخیره شد! ✅');
+  showToast('مشخصات شما با موفقیت در سرور مرکزی ذخیره شد! ✅');
   closeModalById('settings-modal');
   if(document.getElementById('page-dashboard').classList.contains('active'))goToDashboard();
 }
@@ -8084,18 +8135,30 @@ function setAdminStudentActivityFilter(f){
   renderAdminStudentsTable();
 }
 
+window._adminStuPageLimit = window._adminStuPageLimit || 50;
 function renderAdminStudentsTable(){
   const wrap=document.getElementById('admin-students-table-wrap');
   if(!wrap)return;
   const qRaw=(document.getElementById('admin-student-search')?.value||'').trim();
   const clearBtnStu=document.getElementById('admin-student-search-clear');
   if(clearBtnStu) clearBtnStu.style.display = qRaw ? 'inline-flex' : 'none';
-  const list=usersDB.filter(u=>{
-    const subCnt=subsDB.filter(s=>phoneMatches(s.studentPhone||s.phone,u.phone)).length;
+  // V68 O(N+M) pre-indexing for 1,000+ students zero-lag rendering
+  const tMap=new Map();
+  (teachersDB||[]).forEach(x=>{ if(x&&x.id) tMap.set(x.id, x); });
+  const subCntMap=new Map();
+  (subsDB||[]).forEach(s=>{
+    if(!s)return;
+    const ph=normalizePhone(s.studentPhone||s.phone);
+    if(ph) subCntMap.set(ph,(subCntMap.get(ph)||0)+1);
+  });
+  const list=(usersDB||[]).filter(u=>{
+    if(!u)return false;
+    const ph=normalizePhone(u.phone);
+    const subCnt=ph?(subCntMap.get(ph)||0):0;
     if(adminStudentActivityFilter==='active'&&subCnt===0)return false;
     if(adminStudentActivityFilter==='inactive'&&subCnt>0)return false;
     if(!qRaw)return true;
-    const t=teachersDB.find(x=>x.id===u.teacherId);
+    const t=tMap.get(u.teacherId);
     const tName=t?t.name:(u.teacherName||'');
     const school=t?t.school:(u.school||'');
     const hay=`${u.name||''} ${u.phone||''} ${tName} ${u.teacherName||''} ${school} ${u.grade||''}`;
@@ -8107,6 +8170,10 @@ function renderAdminStudentsTable(){
     wrap.innerHTML=`<div class="info-alert" style="margin:0;text-align:center">هنوز دانش‌آموزی ثبت‌نام نکرده (یا موردی با این جستجو یافت نشد).</div>`;
     return;
   }
+  const lim = qRaw ? 100 : (window._adminStuPageLimit || 50);
+  const pageList = list.slice(0, lim);
+  const hasMore = list.length > pageList.length;
+  const moreHtml = hasMore ? `<div class="v68-load-more-wrap"><button type="button" class="btn btn-sm btn-blue" onclick="window._adminStuPageLimit=(window._adminStuPageLimit||50)+50;renderAdminStudentsTable()">⬇️ نمایش ۵۰ دانش‌آموز بعدی (${pNum(pageList.length)} از ${pNum(list.length)})</button><button type="button" class="btn btn-sm" style="background:#f1f5f9;color:#334155" onclick="window._adminStuPageLimit=${list.length};renderAdminStudentsTable()">نمایش همه</button></div>` : '';
   wrap.innerHTML=`
     <div class="admin-table-wrap">
       <table class="admin-table">
@@ -8124,11 +8191,12 @@ function renderAdminStudentsTable(){
           </tr>
         </thead>
         <tbody>
-          ${list.map((u,i)=>{
-            const t=teachersDB.find(x=>x.id===u.teacherId);
+          ${pageList.map((u,i)=>{
+            const t=tMap.get(u.teacherId);
             const tName=t?t.name:(u.teacherName||'—');
             const sName=t?t.school:(u.school||'—');
-            const subCnt=subsDB.filter(s=>normalizePhone(s.studentPhone||s.phone)===normalizePhone(u.phone)).length;
+            const phKey=normalizePhone(u.phone);
+            const subCnt=phKey?(subCntMap.get(phKey)||0):0;
             return `<tr>
               <td>${pNum(i+1)}</td>
               <td><b>${u.name}</b></td>
@@ -8144,6 +8212,7 @@ function renderAdminStudentsTable(){
         </tbody>
       </table>
     </div>
+    ${moreHtml}
   `;
 }
 
@@ -14297,13 +14366,23 @@ function applyAiPreviewQuestions(){
   }
 
   window.v62ShowInternetError = function(customPrefix){
-    const prefix = customPrefix || 'ارتباط با سرور برقرار نشد.';
-    showNetBanner(
-      'err',
-      `⚠️ <b>${prefix}</b> لطفاً <b>اتصال اینترنت خود را بررسی کنید</b> و دوباره تلاش کنید.`,
-      true,
-      0
-    );
+    const isTrulyOffline = (typeof navigator !== 'undefined' && navigator.onLine === false);
+    if(isTrulyOffline){
+      showNetBanner(
+        'err',
+        '📡 <b>اتصال اینترنت دستگاه شما قطع است؛</b> لطفاً اینترنت خود را بررسی کنید و دوباره تلاش کنید.',
+        true,
+        0
+      );
+    }else{
+      const prefix = customPrefix || 'پاسخ سرور مرکزی با کمی تاخیر همراه بود.';
+      showNetBanner(
+        'warn',
+        `⏳ <b>${prefix}</b> اینترنت شما متصل است و اطلاعاتتان محفوظ مانده؛ چند لحظه صبر کنید یا روی تلاش مجدد بزنید.`,
+        true,
+        9000
+      );
+    }
   };
 
   function delayMs(ms){ return new Promise(r => setTimeout(r, ms)); }
@@ -15067,62 +15146,86 @@ function applyAiPreviewQuestions(){
   };
 
   function showCalmInternetDisconnectedUI(showToastAlert){
+    const isTrulyOffline = (typeof navigator !== 'undefined' && navigator.onLine === false);
     const el = document.getElementById('sheet-sync-indicator');
     if(el){
       el.classList.remove('connected', 'sync-is-connecting');
       el.classList.add('sync-is-error');
-      el.innerHTML = '📡 اینترنت شما قطع شد؛ لطفاً اتصال اینترنت خود را بررسی کنید (کلیک برای تلاش مجدد)';
+      el.innerHTML = isTrulyOffline
+        ? '📡 اتصال اینترنت دستگاه قطع است (کلیک برای تلاش مجدد)'
+        : '⏳ تاخیر در پاسخ سرور مرکزی (کلیک برای همگام‌سازی مجدد)';
     }
     if(showToastAlert && typeof showToast === 'function'){
-      showToast('📡 اینترنت شما قطع شد؛ لطفاً اتصال اینترنت خود را بررسی کنید.');
+      showToast(isTrulyOffline
+        ? '📡 اتصال اینترنت دستگاه شما قطع است؛ لطفاً اینترنت خود را بررسی کنید.'
+        : '⏳ پاسخ سرور مرکزی با کمی تاخیر همراه بود؛ اطلاعات شما محفوظ است، دوباره تلاش کنید.');
     }
     if(typeof window.v62ShowInternetError === 'function'){
-      window.v62ShowInternetError('اینترنت شما قطع شد؛ لطفاً اتصال اینترنت خود را بررسی کنید. اطلاعات و پاسخ‌های شما حفظ شده است.');
+      window.v62ShowInternetError(isTrulyOffline
+        ? 'اتصال اینترنت دستگاه شما قطع است.'
+        : 'ارتباط با سرور مرکزی با تاخیر مواجه شد.');
     }
   }
 
-  window.forceGithubRedirectForIframe = function(reasonText){
+  let _v68BackupDeclined = false;
+  window.showBackupLinkPermissionModal = function(reasonText){
     if(isAlreadyOnGithubPortal()) return false;
     if(isUserTakingExamNow()) return false;
+    if(_v68BackupDeclined) return false;
     if(typeof navigator !== 'undefined' && navigator.onLine === false) return false;
-    const targetUrl = GITHUB_PORTAL_URL;
-    if(!_v66IframeRedirectTriggered){
-      _v66IframeRedirectTriggered = true;
-      if(typeof showToast === 'function'){
-        showToast('🚀 ' + (reasonText || 'دسترسی سرور در قاب (iframe) مسدود است؛ انتقال فوری به نسخه آنلاین گیت‌هاب...'));
-      }
-      setTimeout(() => {
-        try{
-          if(window.top && window.top !== window.self){
-            window.top.location.href = targetUrl;
-            return;
-          }
-        }catch(e){}
-        try{
-          const w = window.open(targetUrl, '_top');
-          if(w) return;
-        }catch(e){}
-        try{
-          window.location.href = targetUrl;
-        }catch(e){
-          window.openPortalInExternalBrowser();
-        }
-      }, 150);
-    }
-    if(!document.getElementById('v64-gh-fallback-bar')){
-      const bar = document.createElement('div');
-      bar.id = 'v64-gh-fallback-bar';
-      bar.innerHTML = `
-        <span style="flex:1;min-width:210px">
-          🚀 <b>در حال انتقال فوری به نسخه آنلاین گیت‌هاب...</b> (اگر مرورگر به‌طور خودکار منتقل نشد، روی دکمه زیر بزنید)
-        </span>
-        <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap">
-          <a href="${targetUrl}" target="_top" rel="noopener noreferrer" class="v64-gh-btn" style="background:#ffffff;color:#0f7c8c;text-decoration:none;display:inline-flex;align-items:center">🚀 ورود فوری به گیت‌هاب</a>
+    if(document.getElementById('v68-backup-modal-backdrop')) return true;
+
+    const targetUrl = window.buildGithubPortalUrl();
+    const safeReason = reasonText || 'مرورگر شما در این صفحه (به‌دلیل باز شدن داخل قاب یا محدودیت نشانی فعلی) ارتباط مستقیم با سرور مرکزی سامانه را مسدود کرده است.';
+    const backdrop = document.createElement('div');
+    backdrop.id = 'v68-backup-modal-backdrop';
+    backdrop.innerHTML = `
+      <div id="v68-backup-modal-card" role="dialog" aria-modal="true">
+        <div class="v68-modal-title">🌐 پیشنهاد انتقال به لینک کمکی سامانه</div>
+        <div style="font-size:0.98rem">برای اینکه اطلاعات و آزمون‌ها با سرعت بالا و بدون قطعی بارگذاری شوند، نیاز به باز کردن <b>لینک کمکی سامانه</b> است.</div>
+        <div class="v68-modal-reason"><b>دلیل:</b> ${safeReason}</div>
+        <div style="font-size:0.94rem;opacity:0.88">آیا اجازه می‌دهید همین الان به <b>لینک کمکی سامانه</b> منتقل شوید؟</div>
+        <div class="v68-modal-actions">
+          <button type="button" class="v68-modal-btn-ok" id="v68-btn-go-backup">✅ بله، انتقال به لینک کمکی</button>
+          <button type="button" class="v68-modal-btn-cancel" id="v68-btn-stay-here">❌ خیر، در همین صفحه می‌مانم</button>
         </div>
-      `;
-      document.body.prepend(bar);
-    }
+      </div>
+    `;
+    document.body.appendChild(backdrop);
+
+    document.getElementById('v68-btn-go-backup')?.addEventListener('click', () => {
+      try{ sessionStorage.setItem(GH_REDIRECT_GUARD_KEY, String(Date.now())); }catch(e){}
+      backdrop.remove();
+      try{
+        if(window.top && window.top !== window.self){
+          window.top.location.href = targetUrl;
+          return;
+        }
+      }catch(e){}
+      try{
+        const w = window.open(targetUrl, '_top');
+        if(w) return;
+      }catch(e){}
+      try{
+        window.location.href = targetUrl;
+      }catch(e){
+        window.openPortalInExternalBrowser();
+      }
+    });
+
+    document.getElementById('v68-btn-stay-here')?.addEventListener('click', () => {
+      _v68BackupDeclined = true;
+      _v64RedirectCanceled = true;
+      _v64StartupWindowClosed = true;
+      backdrop.remove();
+    });
     return true;
+  };
+
+  window.forceGithubRedirectForIframe = function(reasonText){
+    return window.showBackupLinkPermissionModal(
+      reasonText || 'این صفحه داخل قاب باز شده و مرورگر دسترسی مستقیم به سرور مرکزی سامانه را محدود کرده است.'
+    );
   };
 
   // V67 Smart Separator:
@@ -15165,9 +15268,9 @@ function applyAiPreviewQuestions(){
     if(el){
       el.classList.remove('connected', 'sync-is-connecting');
       el.classList.add('sync-is-error');
-      el.innerHTML = '🚀 محدودیت قاب (iframe) — در حال انتقال فوری به نسخه آنلاین گیت‌هاب...';
+      el.innerHTML = '🌐 محدودیت قاب مرورگر — پیشنهاد انتقال به لینک کمکی سامانه';
     }
-    return window.forceGithubRedirectForIframe('این صفحه داخل قاب (iframe) باز شده و مرورگر دسترسی به سرور گوگل را بسته است؛ انتقال فوری به گیت‌هاب...');
+    return window.showBackupLinkPermissionModal('این صفحه داخل قاب (iframe) باز شده و مرورگر دسترسی مستقیم به سرور مرکزی سامانه را بسته است.');
   };
 
   window.openPortalInExternalBrowser = function(){
@@ -15185,66 +15288,9 @@ function applyAiPreviewQuestions(){
 
   window.triggerGithubAutoFallback = function(reasonText){
     if(!canTriggerStartupGithubFallback()) return;
-
-    try{
-      const lastTs = Number(sessionStorage.getItem(GH_REDIRECT_GUARD_KEY) || 0);
-      if(lastTs && (Date.now() - lastTs) < 45000) return;
-    }catch(e){}
-
-    if(document.getElementById('v64-gh-fallback-bar')) return;
-
-    const targetUrl = window.buildGithubPortalUrl();
-    let secLeft = 3;
-    const bar = document.createElement('div');
-    bar.id = 'v64-gh-fallback-bar';
-    bar.innerHTML = `
-      <span style="flex:1;min-width:210px">
-        🌐 <b>${reasonText || 'در بررسی اولیه، اتصال به ساختار سرور از این مسیر برقرار نشد.'}</b>
-        انتقال خودکار به نسخه آنلاین گیت‌هاب تا <b id="v64-gh-sec">${typeof pNum==='function'?pNum(secLeft):secLeft}</b> ثانیه دیگر...
-      </span>
-      <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap">
-        <button type="button" class="v64-gh-btn" style="background:#ffffff;color:#0f7c8c" id="v64-gh-go-now">🚀 ورود فوری به گیت‌هاب</button>
-        <button type="button" class="v64-gh-btn" style="background:rgba(255,255,255,0.18);color:#ffffff" id="v64-gh-cancel">انصراف</button>
-      </div>
-    `;
-    document.body.prepend(bar);
-
-    function doRedirectNow(){
-      if(_v64RedirectTimer){ clearInterval(_v64RedirectTimer); _v64RedirectTimer = null; }
-      if(_v64EverConnected || isUserTakingExamNow()){
-        bar.remove();
-        return;
-      }
-      try{ sessionStorage.setItem(GH_REDIRECT_GUARD_KEY, String(Date.now())); }catch(e){}
-      try{
-        if(window.top && window.top !== window.self){
-          window.top.location.href = targetUrl;
-          return;
-        }
-      }catch(e){}
-      try{
-        window.location.href = targetUrl;
-      }catch(e){
-        window.openPortalInExternalBrowser();
-      }
-    }
-
-    document.getElementById('v64-gh-go-now')?.addEventListener('click', doRedirectNow);
-    document.getElementById('v64-gh-cancel')?.addEventListener('click', () => {
-      _v64RedirectCanceled = true;
-      _v64StartupWindowClosed = true;
-      if(_v64RedirectTimer){ clearInterval(_v64RedirectTimer); _v64RedirectTimer = null; }
-      bar.remove();
-    });
-
-    _v64RedirectTimer = setInterval(() => {
-      secLeft--;
-      const sEl = document.getElementById('v64-gh-sec');
-      if(sEl) sEl.textContent = typeof pNum==='function' ? pNum(Math.max(0, secLeft)) : String(Math.max(0, secLeft));
-      if(secLeft <= 0){
-        doRedirectNow();
-      }
-    }, 1000);
+    window.showBackupLinkPermissionModal(
+      reasonText || 'در بررسی اولیه، ارتباط با سرور مرکزی سامانه از این نشانی با محدودیت روبه‌رو شده است.'
+    );
   };
 
   function triggerSyncHighlightPulse(isOk){
@@ -15272,7 +15318,7 @@ function applyAiPreviewQuestions(){
     if(isOffline){
       el.classList.remove('connected');
       el.classList.add('sync-is-error');
-      el.innerHTML = '📡 اینترنت شما قطع شد؛ لطفاً اتصال اینترنت خود را بررسی کنید (کلیک برای بررسی مجدد)';
+      el.innerHTML = '📡 اتصال اینترنت دستگاه قطع است (کلیک برای بررسی مجدد)';
       triggerSyncHighlightPulse(false);
       return;
     }
@@ -15283,7 +15329,7 @@ function applyAiPreviewQuestions(){
       _v67EntryConnected = true;
       if(_v64WatchdogTimer){ clearTimeout(_v64WatchdogTimer); _v64WatchdogTimer = null; }
       el.classList.add('connected');
-      el.innerHTML = '✅ متصل به سرور ابری گوگل شیت (فعال)';
+      el.innerHTML = '✅ متصل به سرور مرکزی سامانه (فعال)';
       const ghBar = document.getElementById('v64-gh-fallback-bar');
       if(ghBar){
         if(_v64RedirectTimer){ clearInterval(_v64RedirectTimer); _v64RedirectTimer = null; }
@@ -15297,7 +15343,7 @@ function applyAiPreviewQuestions(){
       el.classList.remove('connected');
       el.classList.add('sync-is-error');
       const safeDetail = String(detail || '').replace(/[<>&]/g, '');
-      el.innerHTML = '⚠️ خطای کد سرور گوگل شیت' + (safeDetail ? ' (' + safeDetail.slice(0, 75) + ')' : '');
+      el.innerHTML = '⚠️ خطای پاسخ سرور مرکزی' + (safeDetail ? ' (' + safeDetail.slice(0, 75) + ')' : '');
       if(!_v64StartupHighlighted) _v64StartupHighlighted = true;
       triggerSyncHighlightPulse(false);
     }else if(st === 'error' || st === 'iframe_blocked'){
@@ -15314,8 +15360,8 @@ function applyAiPreviewQuestions(){
         el.innerHTML = '⏳ در حال بررسی وضعیت اتصال اینترنت...';
         window.v67ProbeInternetOnline().then(online => {
           if(online && canTriggerStartupGithubFallback()){
-            el.innerHTML = '🔴 عدم اتصال اولیه به ساختار سرور — در حال انتقال به نسخه آنلاین گیت‌هاب...';
-            window.triggerGithubAutoFallback('در بررسی اولیه، اتصال به سرور گوگل شیت از این مسیر برقرار نشد.');
+            el.innerHTML = '🌐 پیشنهاد استفاده از لینک کمکی سامانه';
+            window.triggerGithubAutoFallback('در بررسی اولیه، ارتباط با سرور مرکزی سامانه از این مسیر برقرار نشد.');
           }else{
             showCalmInternetDisconnectedUI(false);
           }
@@ -15329,7 +15375,7 @@ function applyAiPreviewQuestions(){
     }else{
       el.classList.remove('connected');
       el.classList.add('sync-is-connecting');
-      el.innerHTML = '⏳ در حال بررسی اتصال به سرور گوگل شیت...';
+      el.innerHTML = '⏳ در حال برقراری ارتباط با سرور مرکزی...';
     }
   };
 
