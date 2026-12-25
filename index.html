@@ -2091,7 +2091,7 @@ h1{color:#102542!important;background:none!important;-webkit-text-fill-color:#10
             <span id="admin-ver-match-badge" class="vc-sched-pill upcoming">⏳ در حال بررسی نسخه سرور...</span>
           </div>
           <div style="display:flex;gap:12px;flex-wrap:wrap;font-family:'BMitra',Tahoma;font-size:1.05rem">
-            <span>💻 <b>نسخه فایل پرتال (HTML):</b> <b style="color:#0984e3">نسخه ۵۸ (v58)</b></span>
+            <span>💻 <b>نسخه فایل پرتال (HTML):</b> <b style="color:#0984e3">نسخه ۶۵ (v65)</b></span>
             <span>☁️ <b>نسخه زنده اسکریپت روی گوگل:</b> <b id="admin-server-ver-text" style="color:#d35400">در انتظار همگام‌سازی...</b></span>
           </div>
         </div>
@@ -6226,14 +6226,18 @@ function setAdminTeacherActivityFilter(f){
 }
 
 function renderAdminTeachersList(){
-  renderAdminExecutiveDashboard();
   const wrap=document.getElementById('admin-teachers-list');
-  if(!wrap)return;
+  if(!wrap){ try{ renderAdminExecutiveDashboard(); }catch(e){} return; }
   const policyBanner=`<div class="free-policy-notice" style="margin-bottom:12px">🎁 <b>یادآوری قانون فعالیت معلمان:</b> استفاده از سامانه کاملاً رایگان است؛ معلمانی که تا <b>۳ روز</b> آزمونی نسازند و فعالیتی نداشته باشند برای خلوت ماندن لیست معلمان و پیدا شدن راحت‌تر توسط دانش‌آموزان قابل حذف هستند (و پس از حذف، مجدداً امکان ثبت‌نام دارند).</div>`;
-  const enriched=teachersDB.map(t=>{
-    const exCnt=examsDB.filter(e=>e.teacherId===t.id).length;
-    const stuCnt=usersDB.filter(u=>(u.teacherId||'t-owner')===t.id).length;
-    const subCnt=subsDB.filter(s=>s.teacherId===t.id).length;
+  const exByTid=new Map(), stuByTid=new Map(), subByTid=new Map();
+  (examsDB||[]).forEach(e=>{ if(!e)return; const k=e.teacherId||'t-owner'; exByTid.set(k,(exByTid.get(k)||0)+1); });
+  (usersDB||[]).forEach(u=>{ if(!u)return; const k=u.teacherId||'t-owner'; stuByTid.set(k,(stuByTid.get(k)||0)+1); });
+  (subsDB||[]).forEach(s=>{ if(!s)return; const k=s.teacherId||'t-owner'; subByTid.set(k,(subByTid.get(k)||0)+1); });
+  window._adminTeacherStatsCache = { exByTid, stuByTid, subByTid };
+  const enriched=(teachersDB||[]).filter(Boolean).map(t=>{
+    const exCnt=exByTid.get(t.id)||0;
+    const stuCnt=stuByTid.get(t.id)||0;
+    const subCnt=subByTid.get(t.id)||0;
     const isActive=(t.id==='t-owner'||exCnt>0||stuCnt>0||subCnt>0);
     return {t,exCnt,stuCnt,subCnt,isActive};
   });
@@ -6262,6 +6266,7 @@ function renderAdminTeachersList(){
   if(cntBadgeTea) cntBadgeTea.textContent = qSearchRaw ? `🔍 ${pNum(filtered.length)} از ${pNum(teachersDB.length)} معلم` : `🧑‍🏫 کل: ${pNum(filtered.length)} معلم`;
   if(!filtered.length){
     wrap.innerHTML=policyBanner+`<div class="info-alert" style="margin:0;text-align:center">معلمی با این مشخصات یافت نشد.</div>`;
+    try{ renderAdminExecutiveDashboard(); }catch(e){}
     return;
   }
   wrap.innerHTML=policyBanner+filtered.map(({t,exCnt,stuCnt,subCnt,isActive})=>`
@@ -6284,6 +6289,7 @@ function renderAdminTeachersList(){
       </div>
     </div>
   `).join('');
+  try{ renderAdminExecutiveDashboard(); }catch(e){}
 }
 
 function setTeacherStatus(id,status){
@@ -7329,14 +7335,30 @@ function parseSmartTextToQuestions(raw){
   return out;
 }
 
+function svgToDataUriSafe(svgStr){
+  const s = String(svgStr || '').trim();
+  if(!s || !s.includes('<svg')) return '';
+  let clean = s.replace(/<script[\s\S]*?<\/script>/gi, '');
+  if(!/xmlns=/.test(clean)) clean = clean.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(clean);
+}
+
 function extractJsonArrayFromRaw(rawStr){
-  let cleaned=rawStr.replace(/```(?:json|javascript|js)?/gi,'').replace(/```/g,'').trim();
-  // Remove smart quotes if copied from Word/Telegram
-  cleaned=cleaned.replace(/[“”]/g,'"').replace(/[‘’]/g,"'");
+  let cleaned=String(rawStr||'').replace(/^\uFEFF/,'').replace(/```(?:json|javascript|js)?/gi,'').replace(/```/g,'').trim();
+  // Remove smart quotes & invisible RTL/LTR control chars if copied from Word/Telegram/Eitaa
+  cleaned=cleaned.replace(/[“”«»]/g,'"').replace(/[‘’]/g,"'").replace(/[\u200E\u200F\u202A-\u202E]/g,'');
+  const sanitizeJson=(txt)=>{
+    let s = txt
+      .replace(/\/\*([\s\S]*?)\*\//g, '')
+      .replace(/(^|[\s,\[{])\/\/[^\n]*/g, '$1')
+      .replace(/,\s*([\]}])/g, '$1')
+      .replace(/:\s*([۰-۹٠-٩]+(?:[\.\/][۰-۹٠-٩]+)?)(?=\s*[,\]}])/g, (_, d) => ': ' + d.replace(/[۰-۹]/g, c => String(c.charCodeAt(0)-1776)).replace(/[٠-٩]/g, c => String(c.charCodeAt(0)-1632)));
+    return s;
+  };
   const tryParse=(txt)=>{
+    if(!txt) return null;
     try{return JSON.parse(txt);}catch(e){
-      // Fix trailing commas before ] or }
-      try{return JSON.parse(txt.replace(/,\s*([\]}])/g,'$1'));}catch(e2){return null;}
+      try{return JSON.parse(sanitizeJson(txt));}catch(e2){return null;}
     }
   };
   let obj=tryParse(cleaned);
@@ -7350,6 +7372,11 @@ function extractJsonArrayFromRaw(rawStr){
   }
   if(!obj)return null;
   if(Array.isArray(obj))return obj;
+  // Remember optional exam-level metadata if user pasted a full exam JSON object
+  window._lastImportedExamMeta = (obj && typeof obj === 'object' && !Array.isArray(obj)) ? {
+    title: obj.title || obj.examTitle || obj['عنوان'] || '',
+    subject: obj.subject || obj['درس'] || ''
+  } : null;
   const candKeys=['questions','items','quiz','data','list','سوالات'];
   for(const k of candKeys){if(Array.isArray(obj[k]))return obj[k];}
   if(obj.exam&&Array.isArray(obj.exam.questions))return obj.exam.questions;
@@ -7367,6 +7394,9 @@ function normalizeImportedQuestion(q,i){
   let opts=null;
   if(Array.isArray(rawOpts)&&rawOpts.length>=2){
     opts=rawOpts.map(x=>typeof x==='object'&&x!==null?String(x.text||x.label||x.value||''):String(x||'')).filter(Boolean);
+  }else if(rawOpts&&typeof rawOpts==='object'&&!Array.isArray(rawOpts)){
+    const vals=Object.values(rawOpts).map(x=>typeof x==='object'&&x!==null?String(x.text||x.label||x.value||''):String(x||'')).filter(Boolean);
+    if(vals.length>=2)opts=vals;
   }
 
   let rawT=String(q.t||q.type||q.kind||q['نوع']||'').toLowerCase().trim();
@@ -7385,7 +7415,17 @@ function normalizeImportedQuestion(q,i){
   const hint=String(q.h||q.hint||q.explanation||q.desc||q.reason||q['توضیح']||q['راهنما']||'').trim();
   const rawAns=(q.a!==undefined?q.a:(q.answer!==undefined?q.answer:(q.correctAnswer!==undefined?q.correctAnswer:(q.correct_answer!==undefined?q.correct_answer:(q.correct!==undefined?q.correct:(q.correctIndex!==undefined?q.correctIndex:(q.correct_index!==undefined?q.correct_index:(q['پاسخ']!==undefined?q['پاسخ']:q['جواب']))))))));
 
-  const item={id:i+1,t:t,diff:diff,perf:!!q.perf,img:'',q:qText,h:hint};
+  // V68 FIX: Preserve images, SVGs, needsImage flag, and bounding box (imgBox)
+  let resolvedImg = String(q.img || q.imgUrl || q.image || q.imageUrl || q['تصویر'] || '').trim();
+  if(!resolvedImg && q.svg){
+    resolvedImg = svgToDataUriSafe(q.svg);
+  }
+  const item={id:i+1,t:t,diff:diff,perf:!!q.perf,img:resolvedImg,imgUrl:resolvedImg,q:qText,h:hint};
+  if(q.needsImage) item.needsImage = true;
+  if(Array.isArray(q.imgBox) && q.imgBox.length === 4) item.imgBox = q.imgBox;
+  if(q.svg && !resolvedImg) item.svg = String(q.svg);
+  if(q.pts !== undefined && !isNaN(parseFloat(q.pts))) item.pts = Math.max(0.25, parseFloat(q.pts));
+
   if(item.t==='mc'){
     item.o=(opts&&opts.length>=2)?opts:['الف','ب','ج','د'];
     let ansIdx=0;
@@ -7400,8 +7440,9 @@ function normalizeImportedQuestion(q,i){
         const low=sAns.toLowerCase();
         if(letterMap[low]!==undefined&&letterMap[low]<item.o.length)ansIdx=letterMap[low];
         else{
-          const num=parseInt(sAns,10);
+          const num=parseInt(sAns.replace(/[۰-۹]/g, c => String(c.charCodeAt(0)-1776)),10);
           if(!isNaN(num)&&num>=0&&num<item.o.length)ansIdx=num;
+          else if(!isNaN(num)&&num>=1&&num<=item.o.length)ansIdx=num-1;
         }
       }
     }
@@ -7426,10 +7467,24 @@ function applyBulkQuestions(){
   const raw=document.getElementById('bulk-json-input').value.trim();
   if(!raw){showToast('لطفاً متن JSON یا متن سوالات را وارد کنید.');return;}
 
+  window._lastImportedExamMeta = null;
   let parsed=[];
   const extracted=extractJsonArrayFromRaw(raw);
   if(Array.isArray(extracted)){
     parsed=(typeof expandMatchingQuestionItems==='function'?expandMatchingQuestionItems(extracted):extracted).map((q,i)=>normalizeImportedQuestion(q,i)).filter(Boolean);
+    if(window._lastImportedExamMeta){
+      const tEl=document.getElementById('ed-exam-title');
+      const sEl=document.getElementById('ed-exam-subject');
+      if(tEl && !tEl.value.trim() && window._lastImportedExamMeta.title) tEl.value = window._lastImportedExamMeta.title;
+      if(sEl && !sEl.value.trim() && window._lastImportedExamMeta.subject) sEl.value = window._lastImportedExamMeta.subject;
+    }
+  }else{
+    // If input clearly looks like broken JSON, warn the teacher instead of creating garbled text questions
+    const looksLikeJson = /^\s*[\[{]/.test(raw.replace(/```(?:json)?/gi,'').trim()) || (/"q"\s*:/.test(raw) && raw.includes('{'));
+    if(looksLikeJson){
+      showToast('⚠️ ساختار JSON واردشده ناقص یا دارای خطای نگارشی است (مثلاً کروشه یا ویرگول جا افتاده). لطفاً متن کامل JSON را بررسی و مجدداً کپی کنید.');
+      return;
+    }
   }
   if(!parsed.length){
     parsed=parseSmartTextToQuestions(raw);
@@ -10143,9 +10198,10 @@ checkDeepLinkExamOnLoad = function(){ return; };
 // --- 3) 3-DAY INACTIVE TEACHER DETECTOR IN SUPER ADMIN PANEL + TEACHER NOTICE ---
 function getTeacherActivityStats(t){
   const tid = t.id;
-  const exCnt = examsDB.filter(e => e.teacherId === tid).length;
-  const stuCnt = usersDB.filter(u => (u.teacherId || 't-owner') === tid).length;
-  const subCnt = subsDB.filter(s => s.teacherId === tid).length;
+  const c = window._adminTeacherStatsCache;
+  const exCnt = c ? (c.exByTid.get(tid) || 0) : examsDB.filter(e => e.teacherId === tid).length;
+  const stuCnt = c ? (c.stuByTid.get(tid) || 0) : usersDB.filter(u => (u.teacherId || 't-owner') === tid).length;
+  const subCnt = c ? (c.subByTid.get(tid) || 0) : subsDB.filter(s => s.teacherId === tid).length;
   const total = exCnt + stuCnt + subCnt;
   const createdTs = Number(t.createdTs || 0);
   const ageDays = createdTs > 0 ? Math.floor((Date.now() - createdTs) / 86400000) : 0;
@@ -10611,6 +10667,50 @@ async function runAiConvertRawQuestions(){
       return;
     }
 
+    // V68 FIX: Auto-crop figures/diagrams from uploaded image using Gemini imgBox [ymin, xmin, ymax, xmax] (0-1000)
+    if(aiSelectedFilePayload && /^image\//i.test(aiSelectedFilePayload.mimeType || '') && aiSelectedFilePayload.base64){
+      const needCrop = normalized.filter(q => !q.img && Array.isArray(q.imgBox) && q.imgBox.length === 4);
+      if(needCrop.length){
+        try{
+          const srcImg = await new Promise((resolve, reject) => {
+            const im = new Image();
+            im.onload = () => resolve(im);
+            im.onerror = reject;
+            im.src = 'data:' + aiSelectedFilePayload.mimeType + ';base64,' + aiSelectedFilePayload.base64;
+          });
+          const nw = srcImg.naturalWidth || srcImg.width || 0;
+          const nh = srcImg.naturalHeight || srcImg.height || 0;
+          if(nw > 20 && nh > 20){
+            for(const q of needCrop){
+              const [y1, x1, y2, x2] = q.imgBox.map(Number);
+              if([y1, x1, y2, x2].some(isNaN)) continue;
+              const pad = 12;
+              const sx = Math.max(0, Math.floor((Math.min(x1, x2) / 1000) * nw) - pad);
+              const sy = Math.max(0, Math.floor((Math.min(y1, y2) / 1000) * nh) - pad);
+              const ex = Math.min(nw, Math.ceil((Math.max(x1, x2) / 1000) * nw) + pad);
+              const ey = Math.min(nh, Math.ceil((Math.max(y1, y2) / 1000) * nh) + pad);
+              const cw = ex - sx, ch = ey - sy;
+              if(cw >= 24 && ch >= 24){
+                const maxSide = 900;
+                const scale = Math.min(1, maxSide / Math.max(cw, ch));
+                const cvs = document.createElement('canvas');
+                cvs.width = Math.round(cw * scale);
+                cvs.height = Math.round(ch * scale);
+                const ctx = cvs.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, cvs.width, cvs.height);
+                ctx.drawImage(srcImg, sx, sy, cw, ch, 0, 0, cvs.width, cvs.height);
+                const cropped = cvs.toDataURL('image/jpeg', 0.84);
+                q.img = cropped;
+                q.imgUrl = cropped;
+                q.needsImage = false;
+              }
+            }
+          }
+        }catch(cropErr){}
+      }
+    }
+
     aiPreviewQuestions = normalized;
     if(typeof data.remaining === 'number'){
       const chip = document.getElementById('ai-quota-chip');
@@ -10661,11 +10761,12 @@ function renderAiPreviewList(){
       bodyHtml = `<div style="margin-top:5px;font-size:0.93rem;color:#007a5e">📝 پاسخ نمونه: ${renderMath(q.modelAns || '—')}</div>`;
     }
 
-    const needsImgBadge = q.needsImage && !q.imgUrl
-      ? `<span style="display:inline-block;padding:2px 8px;border-radius:999px;background:#fef3c7;color:#b45309;border:1px solid #f59e0b;font-family:'BTitr',Tahoma;font-size:0.76rem;margin-right:4px">⚠️ این سوال در PDF شکل دارد — تصویرش را پیوست کنید</span>`
+    const previewSrc = q.img || q.imgUrl || '';
+    const needsImgBadge = q.needsImage && !previewSrc
+      ? `<span style="display:inline-block;padding:2px 8px;border-radius:999px;background:#fef3c7;color:#b45309;border:1px solid #f59e0b;font-family:'BTitr',Tahoma;font-size:0.76rem;margin-right:4px">⚠️ این سوال در فایل شکل دارد — در صورت نیاز تصویرش را پیوست کنید</span>`
       : '';
-    const imgPrevHtml = q.imgUrl
-      ? `<div style="margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><img src="${q.imgUrl}" style="max-height:95px;border-radius:10px;border:1.5px solid #0ea5e9"><button type="button" class="btn-del-mini" onclick="aiPreviewQuestions[${idx}].imgUrl='';renderAiPreviewList()">🗑️ حذف شکل</button></div>`
+    const imgPrevHtml = previewSrc
+      ? `<div style="margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><img src="${previewSrc}" style="max-height:110px;max-width:100%;border-radius:10px;border:1.5px solid #0ea5e9;background:#fff"><button type="button" class="btn-del-mini" onclick="aiPreviewQuestions[${idx}].img='';aiPreviewQuestions[${idx}].imgUrl='';renderAiPreviewList()">🗑️ حذف شکل</button></div>`
       : '';
     return `<div style="padding:10px 12px;border-radius:12px;background:${q.needsImage && !q.imgUrl ? 'rgba(245,158,11,0.08)' : 'rgba(148,163,184,0.08)'};border:1.5px solid ${q.needsImage && !q.imgUrl ? '#f59e0b' : 'rgba(148,163,184,0.22)'}">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap">
@@ -10697,6 +10798,7 @@ async function attachImageToAiPreviewQ(idx, ev){
     const comp = await compressImageFile(file, 1100, 900, 0.85, 0.72);
     let finalUrl = 'data:image/jpeg;base64,' + comp.base64;
 
+    aiPreviewQuestions[idx].img = finalUrl;
     aiPreviewQuestions[idx].imgUrl = finalUrl;
     aiPreviewQuestions[idx].needsImage = false;
     renderAiPreviewList();
@@ -10881,8 +10983,15 @@ async function commitBulkExcelStudents(){
 
 function applyAiPreviewQuestions(){
   if(!draftExam || !aiPreviewQuestions.length) return;
-  if(bulkImportMode === 'replace') draftExam.questions = aiPreviewQuestions.slice();
-  else draftExam.questions = draftExam.questions.concat(aiPreviewQuestions.slice());
+  const ready = aiPreviewQuestions.map(q => {
+    const copy = Object.assign({}, q);
+    const pic = copy.img || copy.imgUrl || '';
+    copy.img = pic;
+    copy.imgUrl = pic;
+    return copy;
+  });
+  if(bulkImportMode === 'replace') draftExam.questions = ready;
+  else draftExam.questions = draftExam.questions.concat(ready);
   draftExam.questions.forEach((q, i) => q.id = i + 1);
   const cnt = aiPreviewQuestions.length;
   clearAiRawImportBox();
@@ -12069,6 +12178,11 @@ function applyAiPreviewQuestions(){
     const targetId = String(tid || 't-owner').trim() || 't-owner';
     const rawTid = String(u.teacherId || '').trim();
     if(rawTid && rawTid !== targetId) return false;
+    // V68 FIX: For any non-owner teacher, an exact teacherId match is 100% authoritative.
+    // Never reject their students due to shared first-name/school tokens with other teachers!
+    if(targetId !== 't-owner'){
+      return rawTid === targetId;
+    }
 
     const fuzzyTName = normFuzzyFa(u.teacherName || '');
     const fuzzyGrade = normFuzzyFa(u.grade || '');
@@ -12266,8 +12380,14 @@ function applyAiPreviewQuestions(){
       cntBadgeStu.textContent = `دانش‌آموزان شما: ${pNum(myStudents.length)} | بقیه معلم‌ها: ${pNum(otherStudents.length)}`;
     }
 
-    function buildTable(arr){
+    const showAllFlag = !!window._adminStuShowAll;
+    function buildTable(arr, groupKey){
       if(!arr.length) return `<div class="info-alert" style="margin:0;text-align:center">موردی در این بخش یافت نشد.</div>`;
+      const limit = (showAllFlag || qRaw) ? arr.length : 50;
+      const slice = arr.slice(0, limit);
+      const moreBtn = arr.length > limit
+        ? `<div style="text-align:center;margin-top:10px"><button type="button" class="btn btn-sm btn-blue" onclick="window._adminStuShowAll=true;renderAdminStudentsTable()">📋 نمایش همه ${pNum(arr.length)} نفر (فعلاً ${pNum(limit)} نفر اول نمایش داده شده)</button></div>`
+        : '';
       return `
         <div class="admin-table-wrap">
           <table class="admin-table">
@@ -12275,7 +12395,7 @@ function applyAiPreviewQuestions(){
               <tr><th>#</th><th>نام دانش‌آموز</th><th>شماره تلفن</th><th>معلم</th><th>نام مدرسه</th><th>پایه</th><th>تاریخ ثبت‌نام</th><th>تعداد آزمون</th><th>عملیات</th></tr>
             </thead>
             <tbody>
-              ${arr.map(({ u, subCnt, tName, school }, i) => {
+              ${slice.map(({ u, subCnt, tName, school }, i) => {
                 const safeName = String(u.name || '').replace(/'/g, '');
                 return `<tr>
                   <td>${pNum(i + 1)}</td>
@@ -12292,17 +12412,18 @@ function applyAiPreviewQuestions(){
             </tbody>
           </table>
         </div>
+        ${moreBtn}
       `;
     }
 
     wrap.innerHTML = `
       <details class="b-acc" open style="margin-bottom:10px">
         <summary class="b-acc-sum">👨‍🎓 دانش‌آموزان شما <span class="exam-chip" style="margin-right:8px">${pNum(myStudents.length)} نفر</span></summary>
-        <div style="padding:10px 4px 4px">${buildTable(myStudents)}</div>
+        <div style="padding:10px 4px 4px">${buildTable(myStudents, 'mine')}</div>
       </details>
       <details class="b-acc" ${qRaw && otherStudents.length ? 'open' : ''}>
         <summary class="b-acc-sum">🧑‍🏫 دانش‌آموزان بقیه معلم‌ها <span class="exam-chip" style="margin-right:8px">${pNum(otherStudents.length)} نفر</span></summary>
-        <div style="padding:10px 4px 4px">${buildTable(otherStudents)}</div>
+        <div style="padding:10px 4px 4px">${buildTable(otherStudents, 'others')}</div>
       </details>
     `;
   };
