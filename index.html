@@ -1546,7 +1546,7 @@ body.dark-mode .v68-modal-reason{background:rgba(56,189,248,0.12);border-right-c
           </button>
         </div>
         <div class="v68-today-actions">
-          <button type="button" class="v68-qa-btn v68-qa-gold" onclick="switchTeacherTab('builder');if(typeof startNewExamDraft==='function')startNewExamDraft();">➕ آزمون جدید</button>
+          <button type="button" class="v68-qa-btn v68-qa-gold" onclick="window.v68GoCreateNewExam()">➕ آزمون جدید</button>
           <button type="button" class="v68-qa-btn v68-qa-navy" onclick="window.v68QuickCloudSync()">🔄 همگام‌سازی</button>
         </div>
       </div>
@@ -16318,40 +16318,49 @@ function applyAiPreviewQuestions(){
     --brand-ivory: #F8FAFC;
   }
 
-  /* Navy & Gold visual identity accents (light mode) */
-  body:not(.dark-mode) #page-teacher .box {
+  /* Navy & Gold visual identity (Light Mode) */
+  :root:not([data-theme="dark"]) #page-teacher .box {
     border-top: 4px solid var(--brand-gold);
     box-shadow: 0 12px 34px rgba(11, 31, 58, 0.09);
   }
-  body:not(.dark-mode) #panel-role-heading {
+  :root:not([data-theme="dark"]) #panel-role-heading {
     color: var(--brand-navy);
   }
-  body:not(.dark-mode) .teacher-tab.active {
+  :root:not([data-theme="dark"]) .teacher-tab.active {
     background: linear-gradient(135deg, var(--brand-navy), var(--brand-navy-2)) !important;
     color: #fff !important;
     border-color: var(--brand-gold) !important;
     box-shadow: 0 6px 16px rgba(11, 31, 58, 0.22);
   }
-  body:not(.dark-mode) .live-clock-bar {
+  :root:not([data-theme="dark"]) .live-clock-bar {
     background: linear-gradient(135deg, #0B1F3A, #16335B) !important;
     color: #fff !important;
     border: 1px solid rgba(212, 160, 23, 0.45) !important;
   }
-  body:not(.dark-mode) .clock-time-pill {
+  :root:not([data-theme="dark"]) .clock-time-pill {
     background: rgba(212, 160, 23, 0.2) !important;
     color: #FDE68A !important;
     border: 1px solid rgba(240, 193, 75, 0.45) !important;
   }
 
-  /* Dark mode navy-gold refinement */
-  body.dark-mode #page-teacher .box {
+  /* Navy & Gold visual identity (Dark Mode — crisp high-contrast headings!) */
+  [data-theme="dark"] #page-teacher .box {
     background: #0F1C30;
     border-top: 4px solid var(--brand-gold);
   }
-  body.dark-mode .teacher-tab.active {
-    background: linear-gradient(135deg, #16335B, #0B1F3A) !important;
+  [data-theme="dark"] #panel-role-heading {
+    color: #FDE68A !important;
+  }
+  [data-theme="dark"] .teacher-tab {
+    background: rgba(255, 255, 255, 0.06);
+    color: #E2E8F0;
+    border-color: rgba(148, 163, 184, 0.28);
+  }
+  [data-theme="dark"] .teacher-tab.active {
+    background: linear-gradient(135deg, #1E3A63, #0B1F3A) !important;
     border-color: var(--brand-gold-soft) !important;
     color: #FEF3C7 !important;
+    box-shadow: 0 6px 16px rgba(212, 160, 23, 0.22);
   }
 
   /* Thin Top Silent Background Sync Progress Bar */
@@ -16368,9 +16377,7 @@ function applyAiPreviewQuestions(){
     pointer-events: none;
     transition: opacity 0.25s ease;
   }
-  .v68-bg-sync-bar.active {
-    opacity: 1;
-  }
+  .v68-bg-sync-bar.active { opacity: 1; }
   .v68-bg-sync-fill {
     width: 38%;
     height: 100%;
@@ -16473,7 +16480,7 @@ function applyAiPreviewQuestions(){
     background: rgba(11, 31, 58, 0.05);
     border: 1px solid rgba(212, 160, 23, 0.35);
   }
-  body.dark-mode .v68-pager-bar {
+  [data-theme="dark"] .v68-pager-bar {
     background: rgba(255, 255, 255, 0.05);
     border-color: rgba(240, 193, 75, 0.3);
   }
@@ -16500,7 +16507,7 @@ function applyAiPreviewQuestions(){
     margin-right: 4px;
   }
 
-  /* Mobile App-Style Fixed Bottom Navigation Bar */
+  /* Mobile App-Style Fixed Bottom Navigation Bar (shown on standalone mobile) */
   #v68-staff-bottom-nav {
     display: none;
     position: fixed;
@@ -16574,13 +16581,25 @@ function applyAiPreviewQuestions(){
     display: none;
   }
 
-  /* On mobile/tablet screens, hide bulky top tabs and use sleek bottom app nav */
+  /* Mobile layout: ALWAYS keep .teacher-tabs visible as a sleek compact 2-col grid (works in iframes too!) */
   @media (max-width: 820px) {
-    #page-teacher.active {
-      padding-bottom: 84px !important;
-    }
     #page-teacher .teacher-tabs {
-      display: none !important;
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 8px !important;
+      margin-bottom: 14px !important;
+    }
+    #page-teacher .teacher-tab {
+      margin: 0 !important;
+      padding: 10px 8px !important;
+      font-size: 0.86rem !important;
+      border-radius: 13px !important;
+      text-align: center !important;
+      justify-content: center !important;
+      min-height: 44px;
+    }
+    body.v68-has-bnav #page-teacher.active {
+      padding-bottom: 84px !important;
     }
     .v68-today-bar {
       padding: 9px 11px;
@@ -16687,13 +16706,29 @@ function applyAiPreviewQuestions(){
     if(wrapPen) wrapPen.style.display = isAdmin ? 'inline-flex' : 'none';
   };
 
+  window.v68GoCreateNewExam = function(){
+    if(typeof switchTeacherTab === 'function') switchTeacherTab('builder');
+    setTimeout(() => {
+      if(typeof startNewExamWizard === 'function'){
+        startNewExamWizard();
+      }
+      const target = document.getElementById('builder-editor-view') || document.getElementById('tpanel-builder');
+      if(target && typeof target.scrollIntoView === 'function'){
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 60);
+  };
+
   function syncV68BottomNavVisibility(){
     const nav = document.getElementById('v68-staff-bottom-nav');
     if(!nav) return;
+    let inIframe = false;
+    try{ inIframe = (window.self !== window.top); }catch(e){ inIframe = true; }
     const pageTeacher = document.getElementById('page-teacher');
     const ws = document.getElementById('staff-workspace');
-    const show = !!(pageTeacher && pageTeacher.classList.contains('active') && staffSession && ws && ws.style.display !== 'none' && window.innerWidth <= 820);
+    const show = !!(!inIframe && pageTeacher && pageTeacher.classList.contains('active') && staffSession && ws && ws.style.display !== 'none' && window.innerWidth <= 820);
     nav.style.display = show ? 'flex' : 'none';
+    document.body.classList.toggle('v68-has-bnav', show);
     const isAdmin = !!(staffSession && staffSession.role === 'admin');
     const bTea = document.getElementById('v68-bnav-teachers');
     const bSht = document.getElementById('v68-bnav-sheet');
