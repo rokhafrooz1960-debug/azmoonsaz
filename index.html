@@ -1532,10 +1532,10 @@ body.dark-mode .v68-modal-reason{background:rgba(56,189,248,0.12);border-right-c
       <!-- V68 Today's Summary & Quick Access Strip -->
       <div id="v68-today-summary-bar" class="v68-today-bar">
         <div class="v68-today-metrics">
-          <div class="v68-today-pill">
+          <button type="button" class="v68-today-pill" style="cursor:pointer" title="مشاهده لیست ثبت‌نامی‌های امروز" onclick="window.v68ShowTodayRegistrations()">
             <span class="v68-today-ic">🎓</span>
             <div><small>ثبت‌نام امروز</small><b id="v68-stat-today-stu">۰</b></div>
-          </div>
+          </button>
           <div class="v68-today-pill">
             <span class="v68-today-ic">📝</span>
             <div><small>آزمون امروز</small><b id="v68-stat-today-sub">۰</b></div>
@@ -2266,7 +2266,8 @@ body.dark-mode .v68-modal-reason{background:rgba(56,189,248,0.12);border-right-c
   <div class="gallery-card" onclick="event.stopPropagation()">
     <h2 id="review-modal-title">📋 بررسی کارکرد دانش‌آموز</h2>
     <div id="review-summary-bar" class="info-alert"></div>
-    <div id="review-questions-list" style="max-height:44vh;overflow-y:auto;padding-left:6px;margin-bottom:14px"></div>
+    <div id="review-filter-bar" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;margin-bottom:10px"></div>
+    <div id="review-questions-list" style="max-height:none;overflow:visible;padding-left:2px;margin-bottom:14px"></div>
     <div class="form-grid">
       <div>
         <label style="display:block;margin-bottom:5px;font-size:0.95rem">نمره نهایی آموزگار (به درصد از ۰ تا ۱۰۰٪):</label>
@@ -4226,7 +4227,7 @@ function handleRegister(){
     name,phone,password,teacherId:tObj.id,teacherName:tObj.name,
     grade:document.getElementById('reg-grade').value.trim()||'پنجم ابتدایی',
     school:tObj.school||'دبستان شهید عصاری شهرستان طبس',
-    registeredAt:new Date().toLocaleDateString('fa-IR'),
+    registeredAt:(function(){ try{ return new Date().toLocaleDateString('fa-IR',{timeZone:'Asia/Tehran'}); }catch(e){ return new Date().toLocaleDateString('fa-IR'); } })(),
     createdTs:Date.now()
   };
   pendingDelStudents.delete(phone);
@@ -5403,7 +5404,7 @@ async function finishAndSubmitExam(isAutoTimeout){
       studentPhotoUrl:q.studentPhotoUrl||'',
       correctAns,h:q.h||'',autoCorrect:!!q.corr,teacherCorrect:!!q.corr
     };
-  });
+  }).sort((a,b)=>(Number(a.id)||0)-(Number(b.id)||0));
   const autoScore=details.filter(d=>d.autoCorrect).length;
   const wCalc=computeWeightedExamScore(activeExamQs,activeExamObj);
   const autoPercent=wCalc.percent;
@@ -5550,7 +5551,7 @@ function openStudentSubmission(subId){
 function renderAnswerKeyForSub(filterMode){
   if(!activeViewSub||activeViewSub.status!=='approved')return;
   const sub=activeViewSub;
-  const items=sub.details||[];
+  const items=[...(sub.details||[])].sort((a,b)=>(Number(a&&a.id)||0)-(Number(b&&b.id)||0));
   const rightCount=items.filter(x=>x.teacherCorrect).length;
   const wrongCount=items.length-rightCount;
   const pct=Math.round(sub.finalPercent!=null?sub.finalPercent:(rightCount/Math.max(1,items.length))*100);
@@ -6643,23 +6644,94 @@ function openReviewModal(subId){
   const retCb=document.getElementById('review-allow-retake');
   if(retCb)retCb.checked=false;
   document.getElementById('review-teacher-note').value=sub.teacherNote||'';
+  activeReviewFilter='all';
   renderReviewQuestionsList(sub);
-  document.getElementById('review-modal').classList.add('open');
+  const _rm = document.getElementById('review-modal');
+  if(_rm){
+    _rm.classList.add('open');
+    const _gc = _rm.querySelector('.gallery-card');
+    if(_gc) _gc.scrollTop = 0;
+  }
 }
 
+let activeReviewFilter = 'all';
+function setReviewQuestionsFilter(f){
+  activeReviewFilter = f || 'all';
+  const sub = subsDB.find(s => s.id === activeReviewSubId);
+  if(sub) renderReviewQuestionsList(sub);
+}
+function ensureCompleteSubmissionDetails(sub){
+  if(!sub) return [];
+  if(!Array.isArray(sub.details)) sub.details = [];
+  const ex = (examsDB || []).find(e => e && e.id === sub.examId);
+  if(ex && Array.isArray(ex.questions) && ex.questions.length > sub.details.length){
+    const existingIds = new Set(sub.details.map(d => String(d && d.id != null ? d.id : '')));
+    ex.questions.forEach((q, qIdx) => {
+      const qid = (q && q.id != null) ? q.id : (qIdx + 1);
+      if(!existingIds.has(String(qid))){
+        const typeLbl = q.t==='tf'?'درست/نادرست':(q.t==='mc'?'چهارگزینه‌ای':(q.t==='bl'?'جای خالی':(q.t==='dd'?'وصل کردنی':'تشریحی')));
+        const correctAns = typeof formatQuestionCorrectAns==='function'
+          ? formatQuestionCorrectAns(q)
+          : (q.t==='tf'?(q.a==='true'?'درست':'نادرست'):(q.t==='mc'?(q.o&&q.o[q.a]||''):(q.t==='dd'?q.a:(q.modelAns||q.a||''))));
+        sub.details.push({
+          id: qid,
+          type: typeLbl,
+          q: q.q || '',
+          diff: q.diff || 'متوسط',
+          perf: !!q.perf,
+          studentAnswer: 'پاسخ داده نشده',
+          studentPhotoUrl: '',
+          correctAns: correctAns || '—',
+          h: q.h || '',
+          autoCorrect: false,
+          teacherCorrect: false
+        });
+      }
+    });
+    if(sub.details.length > (sub.totalQ || 0)) sub.totalQ = sub.details.length;
+  }
+  // Always sort answer sheet sequentially from Question 1 to N for ALL teachers & admins
+  sub.details.sort((a, b) => (Number(a && a.id) || 0) - (Number(b && b.id) || 0));
+  return sub.details;
+}
 function renderReviewQuestionsList(sub){
-  document.getElementById('review-questions-list').innerHTML=sub.details.map((item,idx)=>`
+  const list = ensureCompleteSubmissionDetails(sub);
+  const totalCnt = list.length;
+  const rightCnt = list.filter(d => d && d.teacherCorrect).length;
+  const wrongCnt = totalCnt - rightCnt;
+  const fBar = document.getElementById('review-filter-bar');
+  if(fBar){
+    fBar.innerHTML = `
+      <span style="font-family:'BTitr',Tahoma;font-size:0.88rem;color:var(--text-color)">📄 مجموع سوالات پاسخ‌برگ: <b>${pNum(totalCnt)} سوال</b></span>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button type="button" class="btn btn-sm ${activeReviewFilter==='all'?'btn-blue':''}" style="${activeReviewFilter==='all'?'':'background:rgba(148,163,184,0.18);color:var(--text-color)'}" onclick="setReviewQuestionsFilter('all')">همه (${pNum(totalCnt)})</button>
+        <button type="button" class="btn btn-sm ${activeReviewFilter==='right'?'btn-green':''}" style="${activeReviewFilter==='right'?'':'background:rgba(32,191,107,0.14);color:#16a34a'}" onclick="setReviewQuestionsFilter('right')">✅ درست (${pNum(rightCnt)})</button>
+        <button type="button" class="btn btn-sm ${activeReviewFilter==='wrong'?'btn-red':''}" style="${activeReviewFilter==='wrong'?'':'background:rgba(239,68,68,0.14);color:#dc2626'}" onclick="setReviewQuestionsFilter('wrong')">❌ نادرست (${pNum(wrongCnt)})</button>
+      </div>
+    `;
+  }
+  const container = document.getElementById('review-questions-list');
+  if(!totalCnt){
+    container.innerHTML = `<div class="info-alert" style="text-align:center">جزئیات سوالات این پاسخ‌برگ در دسترس نیست.</div>`;
+    return;
+  }
+  const rowsHtml = list.map((item, idx) => {
+    if(activeReviewFilter === 'right' && !item.teacherCorrect) return '';
+    if(activeReviewFilter === 'wrong' && item.teacherCorrect) return '';
+    const qNum = item.id != null ? item.id : (idx + 1);
+    return `
     <div class="review-q-item">
       <div class="review-q-top">
-        <b>سوال ${pNum(item.id)} (${item.type})</b>
+        <b>سوال ${pNum(qNum)} از ${pNum(totalCnt)} (${item.type || 'سوال'})</b>
         <button type="button" class="toggle-mark-btn ${item.teacherCorrect?'is-right':'is-wrong'}" onclick="toggleQuestionMark(${idx})">${item.teacherCorrect?'✅ درست':'❌ نادرست'}</button>
       </div>
-      <div style="font-size:0.93rem;color:var(--text-muted);margin-bottom:4px">${renderRichMath(item.q)}</div>
-      <div style="font-size:0.96rem;color:var(--accent)"><b>پاسخ دانش‌آموز:</b> ${item.studentAnswer}</div>
-      ${item.studentPhotoUrl?`<div class="photo-upload-preview" style="margin:6px 0"><img src="${item.studentPhotoUrl}" onclick="openLightbox('${item.studentPhotoUrl}','پاسخ تصویری سوال ${pNum(item.id)}')" alt="پاسخ تصویری"><a href="${item.studentPhotoUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-blue" style="text-decoration:none">🔍 باز کردن عکس اصلی</a></div>`:''}
+      <div style="font-size:0.93rem;color:var(--text-muted);margin-bottom:4px">${renderRichMath(item.q || '')}</div>
+      <div style="font-size:0.96rem;color:var(--accent)"><b>پاسخ دانش‌آموز:</b> ${item.studentAnswer || 'پاسخ داده نشده'}</div>
+      ${item.studentPhotoUrl?`<div class="photo-upload-preview" style="margin:6px 0"><img src="${item.studentPhotoUrl}" onclick="openLightbox('${item.studentPhotoUrl}','پاسخ تصویری سوال ${pNum(qNum)}')" alt="پاسخ تصویری"><a href="${item.studentPhotoUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-blue" style="text-decoration:none">🔍 باز کردن عکس اصلی</a></div>`:''}
       <div style="font-size:0.94rem;color:#1e8f4c;margin-top:3px"><b>🔑 کلید سوال:</b> ${renderRichMath(typeof resolveItemCorrectAns==="function"?resolveItemCorrectAns(item,sub):(item.correctAns||"—"))}</div>
-    </div>
-  `).join('');
+    </div>`;
+  }).join('');
+  container.innerHTML = rowsHtml || `<div class="info-alert" style="text-align:center">سوالی در این فیلتر وجود ندارد.</div>`;
 }
 
 function toggleQuestionMark(idx){
@@ -8068,7 +8140,8 @@ async function saveStudentProfileFromSettings(){
   currentUser.school=tObj.school||currentUser.school;
   currentUser.grade=newGrade;
   currentUser.password=newPass;
-  currentUser.createdTs=Date.now();
+  if(!currentUser.createdTs)currentUser.createdTs=Date.now();
+  currentUser.updatedTs=Date.now();
 
   const idx=usersDB.findIndex(u=>normalizePhone(u.phone)===oldPhone);
   if(idx>=0)usersDB[idx]=Object.assign({},usersDB[idx],currentUser);
@@ -16663,26 +16736,74 @@ function applyAiPreviewQuestions(){
     }
   };
 
-  function getTodayJalaliPrefix(){
-    try{
-      return new Intl.DateTimeFormat('fa-IR-u-ca-persian', { year:'numeric', month:'2-digit', day:'2-digit' }).format(new Date());
-    }catch(e){ return ''; }
-  }
   function normDigitsV68(s){
-    return String(s || '').replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+    return String(s || '')
+      .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+      .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
   }
-  function isTodayRecordV68(rec){
-    if(!rec) return false;
-    const ts = Number(rec.createdTs || rec.submittedTs || rec.timestamp || 0);
-    if(ts > 1e12){
-      const d = new Date(ts), now = new Date();
-      return d.getFullYear()===now.getFullYear() && d.getMonth()===now.getMonth() && d.getDate()===now.getDate();
+  function getIranJalaliYMD(dateObj){
+    try{
+      // Use the exact same fa-IR locale + Asia/Tehran timezone that registerStudent uses!
+      const s = normDigitsV68((dateObj || new Date()).toLocaleDateString('fa-IR', { timeZone: 'Asia/Tehran' }));
+      const m = s.match(/(1[34]\d{2})\s*[\/\-]\s*(\d{1,2})\s*[\/\-]\s*(\d{1,2})/);
+      if(m) return { y: parseInt(m[1], 10), m: parseInt(m[2], 10), d: parseInt(m[3], 10) };
+    }catch(e){}
+    return null;
+  }
+  function parseJalaliYMDFromString(rawStr){
+    const s = normDigitsV68(rawStr);
+    if(!s) return null;
+    const m = s.match(/(?:^|[^\d])(1[34]\d{2})\s*[\/\-]\s*(\d{1,2})\s*[\/\-]\s*(\d{1,2})(?:$|[^\d])/);
+    if(m){
+      return { y: parseInt(m[1], 10), m: parseInt(m[2], 10), d: parseInt(m[3], 10) };
     }
-    const todayFa = normDigitsV68(getTodayJalaliPrefix());
-    if(!todayFa) return false;
-    const raw = normDigitsV68(rec.registeredAt || rec.createdAt || rec.date || rec.submittedAt || '');
-    return raw.includes(todayFa) || raw.includes(todayFa.replace(/\/0/g, '/'));
+    return null;
   }
+  function isTodayRecordV68(rec, kind){
+    if(!rec) return false;
+    const today = getIranJalaliYMD(new Date());
+    if(!today) return false;
+    const strField = (kind === 'sub')
+      ? String(rec.submittedAt || rec.date || '').trim()
+      : String(rec.registeredAt || '').trim();
+    const parsed = parseJalaliYMDFromString(strField);
+    if(parsed){
+      // If explicit Jalali date string exists, it MUST match today's Iran date AND if createdTs exists, it must not be from yesterday!
+      const strIsToday = (parsed.y === today.y && parsed.m === today.m && parsed.d === today.d);
+      if(!strIsToday) return false;
+      const ts = Number(rec.createdTs || rec.submittedTs || 0);
+      if(ts > 1e12){
+        const tsYmd = getIranJalaliYMD(new Date(ts));
+        if(tsYmd && !(tsYmd.y === today.y && tsYmd.m === today.m && tsYmd.d === today.d)) return false;
+      }
+      return true;
+    }
+    // For students without a valid registeredAt string, do NOT guess from createdTs (which can be set on profile edits/imports)
+    if(kind === 'stu') return false;
+    const ts = Number(rec.submittedTs || rec.createdTs || 0);
+    if(ts > 1e12){
+      const recYmd = getIranJalaliYMD(new Date(ts));
+      if(recYmd) return recYmd.y === today.y && recYmd.m === today.m && recYmd.d === today.d;
+    }
+    return false;
+  }
+  window.v68ShowTodayRegistrations = function(){
+    if(!staffSession) return;
+    const isAdmin = (staffSession.role === 'admin');
+    const myTid = (staffSession.teacherObj && staffSession.teacherObj.id) ? staffSession.teacherObj.id : 't-owner';
+    const stuList = isAdmin ? (usersDB || []) : (usersDB || []).filter(u => u && (typeof doesStudentBelongToTeacher==='function' ? doesStudentBelongToTeacher(u, myTid) : u.teacherId === myTid));
+    const todayList = stuList.filter(u => isTodayRecordV68(u, 'stu'));
+    const today = getIranJalaliYMD(new Date());
+    const todayLbl = today ? `${pNum(today.y)}/${pNum(today.m)}/${pNum(today.d)}` : 'امروز';
+    if(!todayList.length){
+      showToast(`🎓 در تاریخ امروز (${todayLbl}) هیچ ثبت‌نام جدیدی ثبت نشده است.`);
+      return;
+    }
+    const names = todayList.slice(0, 10).map((u, i) => `${pNum(i+1)}. ${u.name || 'بدون نام'} (${u.registeredAt || todayLbl})`).join(' • ');
+    showToast(`🎓 ثبت‌نامی‌های امروز (${todayLbl}) — ${pNum(todayList.length)} نفر: ${names}${todayList.length > 10 ? ' ...' : ''}`, 8000);
+    if(isAdmin && typeof switchTeacherTab === 'function') switchTeacherTab('teachers');
+    else if(typeof switchTeacherTab === 'function') switchTeacherTab('students');
+  };
 
   window.renderV68TodaySummaryBar = function(){
     const bar = document.getElementById('v68-today-summary-bar');
@@ -16692,8 +16813,8 @@ function applyAiPreviewQuestions(){
     const stuList = isAdmin ? (usersDB || []) : (usersDB || []).filter(u => u && (typeof doesStudentBelongToTeacher==='function' ? doesStudentBelongToTeacher(u, myTid) : u.teacherId === myTid));
     const subList = isAdmin ? (subsDB || []) : (subsDB || []).filter(s => s && (s.teacherId === myTid));
 
-    const todayStu = stuList.filter(isTodayRecordV68).length;
-    const todaySub = subList.filter(isTodayRecordV68).length;
+    const todayStu = stuList.filter(u => isTodayRecordV68(u, 'stu')).length;
+    const todaySub = subList.filter(s => isTodayRecordV68(s, 'sub')).length;
     const pendingTea = isAdmin ? (teachersDB || []).filter(t => t && t.status !== 'approved').length : 0;
 
     const elStu = document.getElementById('v68-stat-today-stu');
